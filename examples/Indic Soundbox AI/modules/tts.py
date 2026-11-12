@@ -68,7 +68,7 @@ def _call_sarvam_tts(text_chunk, lang_code, speaker='shubh', model='bulbul:v3'):
         'model': model
     }
 
-    response = requests.post('https://api.sarvam.ai/text-to-speech', json=payload, headers=headers)
+    response = requests.post('https://api.sarvam.ai/text-to-speech', json=payload, headers=headers, timeout=60)
     raise_if_out_of_credits(response)
 
     if not response.ok:
