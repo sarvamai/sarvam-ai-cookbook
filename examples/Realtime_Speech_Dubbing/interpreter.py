@@ -1,9 +1,12 @@
 import asyncio
+import json
 import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from sarvamai import (
     RealtimeError,
@@ -14,16 +17,30 @@ from sarvamai import (
 )
 
 from audio import normalize_audio, pcm_to_wav
-from config import FINAL_TIMEOUT_SECONDS, MAX_REFERENCE_SECONDS, SAMPLE_RATE
+from config import (
+    DEFAULT_MAX_REFERENCE_SECONDS,
+    DEFAULT_PAUSE_SECONDS,
+    FINAL_TIMEOUT_SECONDS,
+    MAX_REFERENCE_SECONDS,
+    SAMPLE_RATE,
+)
 from playback import CompletedAudio, combine_dubbed_chunks
 from sarvam_streams import SaarasRealtime, VoiceCloningClient
 from translation import GemmaTranslator
 
 logger = logging.getLogger(__name__)
 
-# Documented Saaras server defaults: 300 ms prefix padding and 1000 ms end silence.
+# Documented Saaras server default: 300 ms prefix padding.
 VAD_PREFIX_PADDING_SAMPLES = int(0.300 * SAMPLE_RATE)
-VAD_END_SILENCE_SAMPLES = int(1.000 * SAMPLE_RATE)
+IST = ZoneInfo("Asia/Kolkata")
+TIMING_EVENTS = (
+    "vad_end",
+    "final_transcript",
+    "translation_start",
+    "translation_end",
+    "tts_start",
+    "tts_end",
+)
 
 
 @dataclass(frozen=True)
@@ -67,6 +84,9 @@ class SessionSettings:
     source_language: str = "auto"
     target_language: str = "en-IN"
     voice_id: str | None = None
+    pause_seconds: float = DEFAULT_PAUSE_SECONDS
+    max_segment_seconds: float = DEFAULT_MAX_REFERENCE_SECONDS
+    remove_background_noise: bool = True
 
 
 @dataclass(frozen=True)
@@ -107,6 +127,8 @@ class InterpreterSession:
         clock: Callable[[], float] = time.monotonic,
         keepalive_interval_seconds: float = 30.0,
         output_dir: str | Path | None = None,
+        timing_log_path: str | Path | None = None,
+        wall_clock: Callable[[], datetime] | None = None,
     ):
         self.settings = settings
         self.saaras = saaras
@@ -119,6 +141,13 @@ class InterpreterSession:
             if output_dir is not None
             else Path(__file__).resolve().parent / "outputs"
         )
+        self.timing_log_path = (
+            Path(timing_log_path)
+            if timing_log_path is not None
+            else self.output_dir / "timings.jsonl"
+        )
+        self.wall_clock = wall_clock or (lambda: datetime.now(IST))
+        self._timings: dict[int, dict[str, tuple[float, str]]] = {}
 
         self.transcripts = TranscriptStore()
         self.work_queue: asyncio.Queue[_WorkItem] = asyncio.Queue()
@@ -207,6 +236,7 @@ class InterpreterSession:
                 self._vad_starts.clear()
                 self._pending_audio.clear()
                 self._closed_at.clear()
+                self._timings.clear()
                 self._queued.clear()
                 self._next_sequence = 0
                 self.ready_audio.clear()
@@ -253,6 +283,7 @@ class InterpreterSession:
                     message.language,
                 )
             elif isinstance(message, RealtimeTranscriptFinal):
+                self._mark_timing(message.utterance_idx, "final_transcript")
                 self.transcripts.final(
                     message.utterance_idx,
                     message.text,
@@ -270,6 +301,7 @@ class InterpreterSession:
                         0, self._absolute_sample() - VAD_PREFIX_PADDING_SAMPLES
                     )
             elif isinstance(message, RealtimeVadSpeechEnd):
+                self._mark_timing(message.utterance_idx, "vad_end")
                 self._close_vad_audio(message.utterance_idx)
             elif isinstance(message, RealtimeError):
                 self.status = f"STT error: {message.message}"
@@ -281,7 +313,8 @@ class InterpreterSession:
         return len(self._pcm) // 2
 
     def _clamp_reference(self, pcm: bytes) -> bytes:
-        maximum_bytes = int(MAX_REFERENCE_SECONDS * SAMPLE_RATE * 2)
+        max_seconds = min(self.settings.max_segment_seconds, MAX_REFERENCE_SECONDS)
+        maximum_bytes = int(max_seconds * SAMPLE_RATE * 2)
         return pcm[:maximum_bytes]
 
     def _prepare_final_audio(self, index, start_s, end_s):
@@ -302,7 +335,8 @@ class InterpreterSession:
         if start_sample is None:
             return
         absolute_sample = self._absolute_sample()
-        end_sample = max(start_sample, absolute_sample - VAD_END_SILENCE_SAMPLES)
+        end_silence_samples = int(self.settings.pause_seconds * SAMPLE_RATE)
+        end_sample = max(start_sample, absolute_sample - end_silence_samples)
         if end_sample == start_sample and absolute_sample > start_sample:
             end_sample = absolute_sample
         transcript = self.transcripts._final_for(index)
@@ -363,6 +397,43 @@ class InterpreterSession:
             )
         )
 
+    def _mark_timing(self, sequence: int, event: str) -> None:
+        events = self._timings.setdefault(sequence, {})
+        if event not in events:
+            events[event] = (
+                self.clock(),
+                self.wall_clock().isoformat(timespec="milliseconds"),
+            )
+
+    def _write_timing(self, sequence: int) -> None:
+        events = self._timings.pop(sequence, {})
+        if any(event not in events for event in TIMING_EVENTS):
+            return
+        monotonic_times = [events[event][0] for event in TIMING_EVENTS]
+        if any(
+            later < earlier
+            for earlier, later in zip(monotonic_times, monotonic_times[1:])
+        ):
+            return
+
+        def elapsed_ms(start: str, end: str) -> float:
+            return round((events[end][0] - events[start][0]) * 1000, 3)
+
+        record = {
+            "sequence": sequence,
+            **{f"{event}_at": events[event][1] for event in TIMING_EVENTS},
+            "saaras_finalize_ms": elapsed_ms("vad_end", "final_transcript"),
+            "pipeline_trigger_ms": elapsed_ms("vad_end", "translation_start"),
+            "translation_ms": elapsed_ms("translation_start", "translation_end"),
+            "tts_ms": elapsed_ms("tts_start", "tts_end"),
+        }
+        try:
+            self.timing_log_path.parent.mkdir(parents=True, exist_ok=True)
+            with self.timing_log_path.open("a", encoding="utf-8") as log:
+                log.write(json.dumps(record, separators=(",", ":")) + "\n")
+        except OSError as error:
+            logger.warning("Could not write segment timing log: %s", error)
+
     async def _work(self):
         while True:
             item = await self.work_queue.get()
@@ -370,24 +441,30 @@ class InterpreterSession:
             translation = ""
             try:
                 self.status = f"Translating segment {item.sequence}"
+                self._mark_timing(item.sequence, "translation_start")
                 translation = await self.translator.translate(
                     item.source,
                     item.language or self.settings.source_language,
                     self.settings.target_language,
                     context=list(self._translation_context),
                 )
+                self._mark_timing(item.sequence, "translation_end")
                 reference_wav = (
                     pcm_to_wav(item.pcm)
                     if self.settings.voice_id is None
                     else None
                 )
                 self.status = f"Synthesizing segment {item.sequence}"
+                self._mark_timing(item.sequence, "tts_start")
                 audio = await self.cloning.synthesize(
                     translation, reference_wav=reference_wav
                 )
+                self._mark_timing(item.sequence, "tts_end")
             except asyncio.CancelledError:
+                self._timings.pop(item.sequence, None)
                 raise
             except Exception as error:
+                self._timings.pop(item.sequence, None)
                 self.history.append(
                     SegmentResult(
                         sequence=item.sequence,
@@ -416,6 +493,7 @@ class InterpreterSession:
                         mp3=audio,
                     )
                 )
+                self._write_timing(item.sequence)
                 self.ready_audio.append(audio)
                 self.status = f"Segment {item.sequence} ready"
             finally:

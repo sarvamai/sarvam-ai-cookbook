@@ -12,13 +12,19 @@ from sarvamai import (
 )
 
 from audio import validate_reference_pcm
-from config import SAMPLE_RATE, to_saaras_language
+from config import DEFAULT_PAUSE_SECONDS, SAMPLE_RATE, to_saaras_language
 
 
 class SaarasRealtime:
-    def __init__(self, client: AsyncSarvamAI, source_language: str):
+    def __init__(
+        self,
+        client: AsyncSarvamAI,
+        source_language: str,
+        pause_seconds: float = DEFAULT_PAUSE_SECONDS,
+    ):
         self._client = client
         self._source_language = source_language
+        self._pause_seconds = pause_seconds
         self._socket: Any | None = None
         self._exit_stack: AsyncExitStack | None = None
 
@@ -30,6 +36,7 @@ class SaarasRealtime:
                     language_code=to_saaras_language(self._source_language),
                     model="saaras:v4",
                     endpointing="vad",
+                    silence_duration_ms=str(int(round(self._pause_seconds * 1000))),
                     return_timestamps="true",
                     encoding="linear16",
                     sample_rate="16000",
@@ -68,10 +75,12 @@ class VoiceCloningClient:
         client: AsyncSarvamAI,
         target_language: str,
         voice_id: str | None = None,
+        remove_background_noise: bool = True,
     ):
         self._client = client
         self._target_language = target_language
         self.voice_id = voice_id
+        self._remove_background_noise = remove_background_noise
 
     async def synthesize(
         self, text: str, reference_wav: bytes | None = None
@@ -84,18 +93,14 @@ class VoiceCloningClient:
             "language_code": self._target_language,
             "output_audio_codec": "mp3",
             "enable_vad": True,
-            "remove_background_noise": True,
         }
         if self.voice_id is not None:
             kwargs["voice_id"] = self.voice_id
         else:
             assert reference_wav is not None
-            reference_seconds = self._reference_seconds(reference_wav)
-            kwargs.update(
-                ref_audio=reference_wav,
-                ref_audio_duration=reference_seconds,
-                max_audio_duration=reference_seconds,
-            )
+            self._reference_seconds(reference_wav)
+            kwargs["remove_background_noise"] = self._remove_background_noise
+            kwargs["ref_audio"] = reference_wav
 
         response = await self._client.voice_cloning.convert(**kwargs)
         return base64.b64decode(response.audio_b64)

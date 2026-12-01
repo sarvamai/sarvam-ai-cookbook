@@ -8,10 +8,14 @@ See the [Sarvam API docs](https://docs.sarvam.ai) for the models this recipe cal
 
 The browser streams the microphone to Gradio. Saaras server VAD decides when an utterance ends. Each finished segment is translated, synthesized once with Sarvam voice cloning, and played as a complete MP3. Capture continues while earlier segments are still being translated or spoken.
 
-- Leave **Saved voice ID** blank to clone from that segment's own speech. The reference is capped at 12 seconds. Enter a saved `voice_id` to reuse that voice for every segment.
+- Open **Advanced options** to set the voice and reference behavior. **Saved voice ID** lists the workspace voices from [List Voices](https://docs.sarvam.ai/api-reference/voice-cloning/list-voices) and defaults to **None**, which clones each segment from its own speech. Choose a saved voice to reuse it for every segment without sending reference audio.
+- **Pause duration** defaults to 1.5 seconds and maps to Saaras `silence_duration_ms=1500` in server VAD mode. **Max chunk duration** defaults to 12.0 seconds, is capped at 15.0 seconds, and clamps only the per-session cloning reference; it does not change Saaras utterance boundaries. It is visible only while **Saved voice ID** is **None**.
+- **Remove background noise** defaults to enabled for automatic-reference conversion. Switching it off can slightly lower latency at the cost of reference quality. Saved-voice mode sends no reference audio and omits the background-noise parameter.
 - Source defaults to `auto` and accepts the 23 Saaras languages. Target defaults to `en-IN` and is limited to the 12 languages voice cloning supports. Saaras receives Odia as `or-IN`; cloning still uses `od-IN`.
 - Gemma keeps the last three successful source and translation pairs as context and returns a fluent interpretation in the target script. Gemma 4 is a general model.
-- **Stop** cancels unfinished work and writes one combined WAV of every completed chunk, including chunks that have not played yet.
+- Synthesis uses one voice source, VAD, the target language, and MP3 output without synthesis duration or pace overrides.
+- **Stop** cancels unfinished work and writes one combined WAV of every completed chunk, including chunks that have not played yet. The merge preserves Saaras start alignment and source silence gaps where possible, uses decoded output durations, and never overlaps chunks.
+- Each successfully completed VAD segment appends sequence-only stage timestamps and `saaras_finalize_ms`, `pipeline_trigger_ms`, `translation_ms`, and `tts_ms` to `outputs/timings.jsonl`. The JSONL contains no transcript text, API key, or audio payload; no log file is required when no segment completes.
 
 Use headphones and browser echo cancellation so dubbed playback is not picked up by the microphone and transcribed again.
 
@@ -55,10 +59,10 @@ Open the local URL Gradio prints. The app launches with sharing enabled, so Grad
 ## Usage
 
 1. Choose the source and target languages before starting. The defaults are `auto` and `en-IN`.
-2. Enter a saved voice ID, or leave it blank to clone each segment from its own speech.
+2. Open **Advanced options**. Leave **Saved voice ID** on **None** to clone each segment from its own speech, or choose a saved voice. Adjust **Pause duration**, **Max chunk duration**, or **Remove background noise** if needed; all are fixed for the session. **Max chunk duration** hides while a saved voice is selected and returns when the selection is **None**.
 3. Press the microphone **Record** control and allow microphone access. That click also satisfies browser autoplay rules.
 4. Speak naturally. After each pause, wait for the translated segment to play. The stage, transcript, translation, history, and queue depth update while capture continues.
-5. Press **Stop** before changing source, target, or voice. Those controls stay disabled during a session. Stop clears pending playback and shows the combined WAV when at least one chunk completed.
+5. Press **Stop** before changing source, target, voice, pause, chunk, or background-noise settings. Those controls stay disabled during a session. Stop clears pending playback and shows the combined WAV when at least one chunk completed.
 
 ## Troubleshooting
 

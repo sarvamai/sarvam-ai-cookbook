@@ -7,13 +7,80 @@ import gradio as gr
 import numpy as np
 from sarvamai import AsyncSarvamAI
 
-from config import SAMPLE_RATE, SOURCE_LANGUAGES, TARGET_LANGUAGES, get_api_key
+from config import (
+    DEFAULT_MAX_REFERENCE_SECONDS,
+    DEFAULT_PAUSE_SECONDS,
+    MAX_REFERENCE_SECONDS,
+    SAMPLE_RATE,
+    SOURCE_LANGUAGES,
+    TARGET_LANGUAGES,
+    get_api_key,
+)
 from interpreter import InterpreterSession, SessionSettings, SessionUpdate
 from playback import PlaybackQueue
 from sarvam_streams import SaarasRealtime, VoiceCloningClient
 from translation import GemmaTranslator
 
 OUTPUT_DIR = Path(__file__).resolve().parent / "outputs"
+NONE_VOICE_VALUE = ""
+NONE_VOICE_CHOICE = ("None", NONE_VOICE_VALUE)
+VOICE_LIST_PAGE_SIZE = 200
+
+
+def saved_voice_id_or_none(value) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text or None
+
+
+def saved_voice_choices(voices) -> list[tuple[str, str]]:
+    choices = [NONE_VOICE_CHOICE]
+    used_labels: set[str] = set()
+    for voice in voices:
+        if getattr(voice, "status", "active") != "active":
+            continue
+        voice_id = getattr(voice, "id", None)
+        if not voice_id:
+            continue
+        name = (getattr(voice, "name", None) or "Untitled").strip() or "Untitled"
+        language = (getattr(voice, "language", None) or "").strip()
+        label = f"{name} ({language})" if language else name
+        if label in used_labels:
+            label = f"{label} ({voice_id})"
+        used_labels.add(label)
+        choices.append((label, voice_id))
+    return choices
+
+
+async def list_saved_voices(client):
+    voices = []
+    seen: set[str] = set()
+    offset = 0
+    while offset < VOICE_LIST_PAGE_SIZE * 10:
+        response = await client.voice_cloning.list_voices(
+            limit=VOICE_LIST_PAGE_SIZE,
+            offset=offset,
+        )
+        page = list(response.data.voices)
+        fresh = [voice for voice in page if voice.id not in seen]
+        if not fresh:
+            break
+        seen.update(voice.id for voice in fresh)
+        voices.extend(fresh)
+        if len(page) < VOICE_LIST_PAGE_SIZE:
+            break
+        offset += len(page)
+    return voices
+
+
+async def load_saved_voices():
+    try:
+        client = AsyncSarvamAI(api_subscription_key=get_api_key())
+        choices = saved_voice_choices(await list_saved_voices(client))
+    except Exception:
+        choices = [NONE_VOICE_CHOICE]
+    return gr.Dropdown(choices=choices, value=NONE_VOICE_VALUE)
 
 
 class _SessionLifecycle:
@@ -37,11 +104,16 @@ def build_session(settings: SessionSettings) -> InterpreterSession:
     client = AsyncSarvamAI(api_subscription_key=get_api_key())
     return InterpreterSession(
         settings=settings,
-        saaras=SaarasRealtime(client, settings.source_language),
+        saaras=SaarasRealtime(
+            client,
+            settings.source_language,
+            pause_seconds=settings.pause_seconds,
+        ),
         cloning=VoiceCloningClient(
             client,
             settings.target_language,
             voice_id=settings.voice_id,
+            remove_background_noise=settings.remove_background_noise,
         ),
         translator=GemmaTranslator(client),
     )
@@ -92,11 +164,35 @@ def create_app(
                 value="en-IN",
                 label="Target language",
             )
-        voice_id = gr.Textbox(
-            value="",
-            label="Saved voice ID (optional)",
-            placeholder="Leave blank to use each segment as its own voice reference",
-        )
+        with gr.Accordion("Advanced options", open=False):
+            voice_id = gr.Dropdown(
+                choices=[NONE_VOICE_CHOICE],
+                value=NONE_VOICE_VALUE,
+                label="Saved voice ID (optional)",
+                info="Leave blank to use each segment as its own voice reference",
+            )
+            with gr.Row():
+                pause_duration = gr.Number(
+                    value=DEFAULT_PAUSE_SECONDS,
+                    label="Pause duration",
+                    minimum=0.0,
+                    step=0.1,
+                )
+                max_chunk_duration = gr.Number(
+                    value=DEFAULT_MAX_REFERENCE_SECONDS,
+                    label="Max chunk duration",
+                    minimum=0.25,
+                    maximum=MAX_REFERENCE_SECONDS,
+                    step=0.5,
+                )
+            remove_background_noise = gr.Checkbox(
+                value=True,
+                label="Remove background noise",
+            )
+            gr.Markdown(
+                "Switching off can slightly lower latency at the cost of reference quality.",
+                elem_classes=["advanced-options-note"],
+            )
         with gr.Row():
             microphone = gr.Audio(
                 sources=["microphone"],
@@ -124,6 +220,9 @@ def create_app(
         gr.HTML(
             """
 <style>
+.advanced-options-note {
+    font-size: 0.85rem;
+}
 #stage-indicator textarea {
     animation: stage-pulse 1.8s ease-in-out infinite;
 }
@@ -168,23 +267,38 @@ def create_app(
         )
         session_state = gr.State(_SessionLifecycle())
 
+        def update_max_chunk_visibility(saved_voice_id):
+            return gr.Number(visible=saved_voice_id_or_none(saved_voice_id) is None)
+
+        voice_id.change(
+            update_max_chunk_visibility,
+            inputs=[voice_id],
+            outputs=[max_chunk_duration],
+        )
+
         def lifecycle_result(
-            lifecycle, interactive, stage_value, combined_path=None
+            lifecycle, interactive, stage_value, combined_path=None, max_chunk_visible=True
         ):
             return (
                 lifecycle,
                 gr.Dropdown(interactive=interactive),
                 gr.Dropdown(interactive=interactive),
-                gr.Textbox(interactive=interactive),
+                gr.Dropdown(interactive=interactive),
+                gr.Number(interactive=interactive),
+                gr.Number(interactive=interactive, visible=max_chunk_visible),
                 stage_value,
                 combined_path,
+                gr.Checkbox(interactive=interactive),
             )
 
         async def start_session(
             source,
             target,
             saved_voice_id,
+            pause_duration_seconds,
+            max_chunk_duration_seconds,
             current_lifecycle,
+            remove_background_noise_enabled=True,
         ):
             lifecycle = _coerce_lifecycle(current_lifecycle)
             if lifecycle.lock is None:
@@ -200,10 +314,14 @@ def create_app(
 
                 session = None
                 try:
+                    selected_voice = saved_voice_id_or_none(saved_voice_id)
                     settings = SessionSettings(
                         source_language=source,
                         target_language=target,
-                        voice_id=saved_voice_id.strip() or None,
+                        voice_id=selected_voice,
+                        pause_seconds=float(pause_duration_seconds),
+                        max_segment_seconds=float(max_chunk_duration_seconds),
+                        remove_background_noise=remove_background_noise_enabled,
                     )
                     session = factory(settings)
                     lifecycle.pending = session
@@ -248,7 +366,12 @@ def create_app(
                 lifecycle.pending = None
                 lifecycle.active = session
                 lifecycle.playback = PlaybackQueue(OUTPUT_DIR)
-                return lifecycle_result(lifecycle, False, "Listening")
+                return lifecycle_result(
+                    lifecycle,
+                    False,
+                    "Listening",
+                    max_chunk_visible=selected_voice is None,
+                )
 
         async def stream_audio(audio, session):
             lifecycle = _coerce_lifecycle(session)
@@ -335,16 +458,23 @@ def create_app(
             source_language,
             target_language,
             voice_id,
+            pause_duration,
+            max_chunk_duration,
             stage,
             combined_audio,
+            remove_background_noise,
         ]
+        demo.load(load_saved_voices, outputs=[voice_id])
         microphone.start_recording(
             start_session,
             inputs=[
                 source_language,
                 target_language,
                 voice_id,
+                pause_duration,
+                max_chunk_duration,
                 session_state,
+                remove_background_noise,
             ],
             outputs=lifecycle_outputs,
         )
