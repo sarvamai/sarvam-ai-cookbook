@@ -1,0 +1,5 @@
+gradio>=6.32.0
+sarvamai>=0.1.50
+numpy>=1.26.0
+scipy>=1.11.0
+python-dotenv>=1.0.0

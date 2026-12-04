@@ -47,12 +47,11 @@ def canonical_rules() -> dict:
                 "deprecated": ["sarvam-m", "sarvam-30b"],
             },
             "stt": {
-                # saaras:v3-realtime powers the WebSocket streaming endpoint
-                # (wss://api.sarvam.ai/speech-to-text-realtime/ws) and is currently
-                # beta-gated per docs.sarvam.ai/api-reference/beta-apis.
-                "allowed": ["saaras:v3", "saaras:v3-realtime"],
-                "recommended": ["saaras:v3"],
-                "deprecated": ["saarika:v2.5", "saarika:v2"],
+                # saaras:v3-realtime remains allowed for legacy WebSocket streaming
+                # integrations; saaras:v4 is its recommended replacement.
+                "allowed": ["saaras:v4", "saaras:v3", "saaras:v3-realtime"],
+                "recommended": ["saaras:v4"],
+                "deprecated": ["saarika:v2.5", "saarika:v2", "saaras:v3-realtime"],
             },
             "tts": {
                 "allowed": ["bulbul:v3", "bulbul:v3-beta"],

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "synced_at": "2026-08-06T07:55:33Z",
+  "synced_at": "2026-12-01T06:28:57Z",
   "docs_url": "https://docs.sarvam.ai",
   "min_sarvamai_version": "0.1.24",
   "models": {
@@ -18,15 +18,17 @@
     },
     "stt": {
       "allowed": [
+        "saaras:v4",
         "saaras:v3",
         "saaras:v3-realtime"
       ],
       "recommended": [
-        "saaras:v3"
+        "saaras:v4"
       ],
       "deprecated": [
         "saarika:v2.5",
-        "saarika:v2"
+        "saarika:v2",
+        "saaras:v3-realtime"
       ]
     },
     "tts": {
