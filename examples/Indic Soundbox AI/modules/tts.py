@@ -202,7 +202,16 @@ def text_to_speech(text, lang_code, speaker='shubh', model='bulbul:v3'):
 
     if not cleaned_text or not cleaned_text.strip(): # Check cleaned_text now
         print("[modules/tts.py] text_to_speech: Empty or whitespace-only text after cleaning.")
-        silent_wav_base64 = "UklGRkoAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQYAAAAAAQ=="
+        # A valid empty WAV at Bulbul's format (22,050 Hz, 16-bit mono), built with `wave`
+        # so its header cannot disagree with its payload. A hand-written one declared a
+        # data chunk longer than its bytes and a 44,100 Hz rate, which is not Bulbul's.
+        with io.BytesIO() as silent_wav:
+            with wave.open(silent_wav, "wb") as wf:
+                wf.setnchannels(1)
+                wf.setsampwidth(2)
+                wf.setframerate(22050)
+                wf.writeframes(b"")
+            silent_wav_base64 = base64.b64encode(silent_wav.getvalue()).decode("ascii")
         print("[modules/tts.py] text_to_speech: Returning placeholder for silent audio due to empty input post-cleaning.")
         return silent_wav_base64
 
