@@ -3,10 +3,9 @@ import openai
 import streamlit as st
 from dotenv import load_dotenv
 import matplotlib
-matplotlib.use("Agg")  # headless backend — no display needed
-import matplotlib.pyplot as plt
+matplotlib.use("Agg")
 import matplotlib.font_manager as fm
-import re
+from chart_spec import parse_chart_spec, render_chart
 
 load_dotenv()
 
@@ -59,21 +58,7 @@ class VisualizationAgent:
             base_url="https://api.sarvam.ai/v1/",
             api_key=os.environ.get("SARVAM_API_KEY")
         )
-        self.last_generated_code = None
-        
-    def clean_generated_code(self, code):
-        """Clean up the generated code by removing markdown and code fence markers"""
-        # Remove markdown code fence markers
-        code = re.sub(r'```\w*\n?', '', code)
-        code = code.strip()
-        # Normalize indentation to use spaces
-        lines = code.splitlines()
-        cleaned_lines = []
-        for line in lines:
-            # Replace tabs with spaces and strip trailing whitespace
-            cleaned_line = line.replace('\t', '    ').rstrip()
-            cleaned_lines.append(cleaned_line)
-        return '\n'.join(cleaned_lines)
+        self.last_generated_spec = None
         
     def generate_visualization(self, user_request):
         # Detect whether the request is written in an Indic language. If so, pick a
@@ -102,55 +87,33 @@ class VisualizationAgent:
 
         system_message = (
             "You are an expert data visualization assistant.\n"
-            "Generate only Python code without any markdown formatting or explanations.\n"
-            "The code must:\n"
-            "1. Import required libraries (matplotlib.pyplot, numpy, etc.)\n"
-            "2. Create sample data if needed\n"
-            "3. Create the visualization\n"
-            "4. Save it using: plt.savefig('plot.png', bbox_inches='tight', dpi=300)\n"
-            "5. Close the figure using: plt.close()\n"
-            "Do NOT set or change the matplotlib font family — the app configures it.\n"
-            "Do not include any markdown, comments, or explanations - just the code."
+            "Return ONLY one strict JSON object matching this schema; do not return code, "
+            "markdown, or explanations.\n"
+            '{"chart_type":"bar|line|scatter|pie|stacked_bar|area",'
+            '"title":"string","x_label":"string","y_label":"string",'
+            '"labels":["category"],"series":[{"name":"series name",'
+            '"values":[1.0],"color":"optional six-digit hex or alphabetic color name"}]}\n'
+            "Use only finite numeric values in each series and the same number of labels "
+            "and values. Scatter labels must be numeric x-axis values. Pie charts require "
+            "one series of non-negative values with a positive sum. Omit color if unsure.\n"
+            "Do NOT set or change the matplotlib font family — the app configures it."
             + localize_instruction
         )
 
         try:
-            # Get code generation from Sarvam
             response = self.client.chat.completions.create(
                 model="sarvam-105b",
-                max_tokens=3000,
+                max_tokens=2000,
                 messages=[
                     {"role": "system", "content": system_message},
                     {"role": "user", "content": user_request}
                 ]
             )
 
-            # Extract and clean the generated code
-            raw_code = response.choices[0].message.content
-            self.last_generated_code = self.clean_generated_code(raw_code)
-
-            # Execute the generated code locally to produce the chart.
-            # NOTE: this runs model-generated Python in-process, so only use it
-            # with trusted prompts. (The original ran it in an E2B sandbox; local
-            # execution keeps the example self-contained — only a Sarvam key is needed.)
-            plot_path = "plot.png"
-            if os.path.exists(plot_path):
-                os.remove(plot_path)
-
-            exec(self.last_generated_code, {"__name__": "__main__"})
-
-            # The system prompt asks the model to save to plot.png; if it didn't,
-            # fall back to saving whatever figure is currently open.
-            if not os.path.exists(plot_path) and plt.get_fignums():
-                plt.savefig(plot_path, bbox_inches="tight", dpi=300)
-            plt.close("all")
-
-            if os.path.exists(plot_path):
-                with open(plot_path, "rb") as f:
-                    return f.read()
-
-            st.warning("The code executed but didn't produce a plot. Try rephrasing your request.")
-            return None
+            raw_spec = response.choices[0].message.content
+            spec = parse_chart_spec(raw_spec)
+            self.last_generated_spec = spec.model_dump_json(indent=2)
+            return render_chart(spec)
 
         except Exception as e:
             st.error(f"Error in visualization generation: {str(e)}")
@@ -162,9 +125,9 @@ def main():
     st.title("AI Visualization Generator 🎨")
     st.write("Describe the visualization you want, and I'll create it using the power of AI!")
     
-    # Initialize session state for storing generated code and the input prompt
-    if 'generated_code' not in st.session_state:
-        st.session_state.generated_code = None
+    # Initialize session state for the validated specification and input prompt.
+    if 'generated_spec' not in st.session_state:
+        st.session_state.generated_spec = None
     if 'viz_input' not in st.session_state:
         st.session_state.viz_input = ""
     
@@ -215,7 +178,7 @@ def main():
                     
                     if visualization_data:
                         st.image(visualization_data, caption="Generated Visualization", use_container_width=True)
-                        st.session_state.generated_code = agent.last_generated_code
+                        st.session_state.generated_spec = agent.last_generated_spec
                     else:
                         st.error("Failed to generate visualization. Please try again with a different request.")
             else:
@@ -230,9 +193,9 @@ def main():
         - Ask for labels and legends if needed
         """)
         
-        if st.session_state.generated_code:
-            st.subheader("Generated Python Code")
-            st.code(st.session_state.generated_code, language="python")
+        if st.session_state.generated_spec:
+            st.subheader("Validated Chart Specification")
+            st.code(st.session_state.generated_spec, language="json")
 
 if __name__ == "__main__":
     main()
