@@ -8,7 +8,7 @@ This guide builds a voice agent that makes EMI reminder calls in Hinglish. It sh
 
 ## What's included
 
-- **A working agent:** a Hinglish EMI-reminder agent on LiveKit Agents, using Saaras V4 (speech-to-text), Sarvam 105B-Conversations (LLM) and Bulbul V4 Flash (text-to-speech). The full code is in the [companion repo](https://github.com/neil-sarvam/livekit-sarvam-voice-agent).
+- **A working agent:** a Hinglish EMI-reminder agent on LiveKit Agents, using Saaras V4 (speech-to-text), Sarvam 105B-Conversations (LLM) and Bulbul V4 Flash (text-to-speech). The full code is in the [companion repo](https://github.com/sarvamai/sarvam-ai-cookbook/tree/main/examples/LiveKit_Voice_Agent).
 - **A settings reference:** what each turn-detection, STT, LLM, TTS and interruption setting does.
 - **A latency budget and results:** a per-stage target, the five changes, and before/after measurements.
 - **Troubleshooting:** the common symptoms and their usual fixes.
@@ -29,8 +29,8 @@ This guide builds a voice agent that makes EMI reminder calls in Hinglish. It sh
 The agent was built on LiveKit Agents 1.9.1.
 
 ```sh
-git clone https://github.com/neil-sarvam/livekit-sarvam-voice-agent.git
-cd livekit-sarvam-voice-agent
+git clone https://github.com/sarvamai/sarvam-ai-cookbook.git
+cd sarvam-ai-cookbook/examples/LiveKit_Voice_Agent
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env   # set SARVAM_API_KEY
@@ -111,7 +111,7 @@ By default, LiveKit dispatches your agent to every new room. To stop that, set `
 
 The demo agent makes EMI reminder calls in Hinglish for Sahaj Finance, a made-up lender. It tells the borrower how much they owe and by when, then records the date they promise to pay.
 
-The whole agent is one file, [`agent.py`](https://github.com/neil-sarvam/livekit-sarvam-voice-agent/blob/main/agent.py). The part that wires up the models is the session:
+The whole agent is one file, [`agent.py`](https://github.com/sarvamai/sarvam-ai-cookbook/blob/main/examples/LiveKit_Voice_Agent/agent.py). The part that wires up the models is the session:
 
 ```python
 tts = sarvam.TTS(
@@ -250,7 +250,7 @@ session = AgentSession(
 )
 ```
 
-[`agent_tuned.py`](https://github.com/neil-sarvam/livekit-sarvam-voice-agent/blob/main/agent_tuned.py) in the repo is the same agent with these settings and per-turn timing printed to the terminal.
+[`agent_tuned.py`](https://github.com/sarvamai/sarvam-ai-cookbook/blob/main/examples/LiveKit_Voice_Agent/agent_tuned.py) in the repo is the same agent with these settings and per-turn timing printed to the terminal.
 
 ### 5.3 Results
 
@@ -285,6 +285,6 @@ From here:
 - Read the Sarvam docs for LiveKit: [build a voice agent](https://docs.sarvam.ai/api/integration/build-voice-agent-with-live-kit) and [LiveKit in production](https://docs.sarvam.ai/api/integration/livekit-production-best-practices).
 - Compare `codemix` with `transcribe` on your own calls.
 - Test phone audio at 8 kHz before you launch. Lab audio is cleaner than a real line.
-- Run the [appendix and benchmarks](https://github.com/neil-sarvam/livekit-sarvam-voice-agent) from the companion repo on your own setup.
+- Run the [appendix and benchmarks](https://github.com/sarvamai/sarvam-ai-cookbook/tree/main/examples/LiveKit_Voice_Agent) from the companion repo on your own setup.
 
 This LiveKit plugin was built with contributions from Dhruv Kant Ladia and Neil Gudwala at Sarvam.
