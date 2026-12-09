@@ -11,6 +11,7 @@ Example code, guides, and end-to-end projects for building with the [Sarvam AI A
 - [API tutorials](#api-tutorials)
 - [Example projects](#example-projects)
 - [Integrations](#integrations)
+- [Articles](#articles)
 - [Contributing](#contributing)
 - [Resources](#resources)
 - [License](#license)
@@ -40,6 +41,7 @@ Most notebooks and scripts are written in Python 3.9+, but the underlying API ca
 | [`getting-started/`](getting-started/) | Focused, single-API tutorial notebooks: chat, speech to text, text to speech, instant voice cloning, translation, transliteration, language identification, document intelligence |
 | [`examples/`](examples/) | Complete example projects and apps built on top of the Sarvam AI API |
 | [`integrations/`](integrations/) | Guides for using Sarvam AI with third-party frameworks and platforms |
+| [`articles/`](articles/) | Long-form guides with measurements and design trade-offs |
 | [`scripts/`](scripts/) | CI validation tooling and the Sarvam model allowlist (`sarvam_api_rules.json`) |
 | [`tests/`](tests/) | Unit tests for the validation scripts |
 
@@ -94,6 +96,12 @@ Most notebooks and scripts are written in Python 3.9+, but the underlying API ca
 | [n8n](integrations/n8n_workflow_automation.ipynb) | No-code workflows for speech to text, text to speech, and chat completions |
 | [Vercel AI SDK](integrations/vercel_ai_sdk_integration.ipynb) | Using Sarvam models through the Vercel AI SDK's standard functions |
 | [OpenLIT](integrations/openlit_monitoring.ipynb) | OpenTelemetry-native monitoring for Sarvam AI API calls |
+
+## Articles
+
+| Article | Description |
+|---|---|
+| [How to build voice agents with LiveKit and Sarvam APIs](articles/build_voice_agents_with_livekit_and_sarvam.md) | Build a Hinglish EMI-reminder voice agent, see where latency comes from, and cut the wait after the caller stops talking from 1.79 s to 1.04 s |
 
 ## Contributing
 

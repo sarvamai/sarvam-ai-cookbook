@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" role="img" aria-label="Reply time before and after tuning: median 1.79 s to 1.04 s, 90th percentile 1.88 s to 1.32 s">
+  <style>text{font-family:Inter,Helvetica,Arial,sans-serif;font-size:13px;fill:#222}.m{fill:#6b6b6b;font-size:12px}.v{font-weight:600}</style>
+  <rect width="640" height="260" fill="#fff"/>
+  <text x="20" y="28" class="v" style="font-size:15px">Reply time: caller's last word to agent's first sound (seconds)</text>
+  <text x="20" y="72">Median</text>
+  <rect x="150" y="56" width="358" height="22" rx="3" fill="#c9c9d6"/><text x="516" y="72" class="v">1.79 default</text>
+  <rect x="150" y="84" width="208" height="22" rx="3" fill="#3a37c8"/><text x="366" y="100" class="v">1.04 tuned</text>
+  <text x="20" y="162">90th percentile</text>
+  <rect x="150" y="146" width="376" height="22" rx="3" fill="#c9c9d6"/><text x="534" y="162" class="v">1.88</text>
+  <rect x="150" y="174" width="264" height="22" rx="3" fill="#3a37c8"/><text x="422" y="190" class="v">1.32</text>
+  <text x="20" y="236" class="m">80 scripted caller turns, livekit-agents 1.9.1. Scale: 200 px = 1 s.</text>
+</svg>
