@@ -1,0 +1,8 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+bench/callers/
+bench/results/*
+!bench/results/2026-12-04/
+!bench/results/2026-12-08/
