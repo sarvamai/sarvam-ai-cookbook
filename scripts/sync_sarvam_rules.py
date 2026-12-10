@@ -54,8 +54,10 @@ def canonical_rules() -> dict:
                 "deprecated": ["saarika:v2.5", "saarika:v2", "saaras:v3-realtime"],
             },
             "tts": {
-                "allowed": ["bulbul:v3", "bulbul:v3-beta"],
-                "recommended": ["bulbul:v3"],
+                # bulbul:v4-flash is the model the docs recommend for new work;
+                # bulbul:v3 stays allowed for its short-name speaker catalog.
+                "allowed": ["bulbul:v4-flash", "bulbul:v3", "bulbul:v3-beta"],
+                "recommended": ["bulbul:v4-flash", "bulbul:v3"],
                 "deprecated": ["bulbul:v2"],
             },
             "translate": {
