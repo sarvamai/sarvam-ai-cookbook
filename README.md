@@ -70,6 +70,7 @@ Most notebooks and scripts are written in Python 3.9+, but the underlying API ca
 | [Government Scheme Summarizer](examples/govt_scheme_summarizer/) | Summarizes Indian government welfare schemes and translates the summary into 10 languages |
 | [Indic Soundbox AI](<examples/Indic Soundbox AI/>) | Voice agent for merchant soundboxes that reports sales insights in the merchant's language |
 | [Live Video Transcription](examples/Live_Video_Transcription/) | Real-time transcription and translation of video audio over WebSocket |
+| [LiveKit Voice Agent](examples/LiveKit_Voice_Agent/) | Hinglish EMI reminder agent on LiveKit with Saaras v4 realtime, Sarvam 105B-Conversations and Bulbul v4 Flash, with a latency benchmark |
 | [Multilingual Chatbot](examples/Multilingual_Chatbot/) | Chatbot with context preservation and translation fallback across English and Indian languages |
 | [Multilingual Feedback Analyzer](examples/Multilingual_Customer_Feedback_Analyzer/) | Detects language, translates, and analyzes sentiment in customer feedback |
 | [Realtime Speech Dubbing](examples/Realtime_Speech_Dubbing/) | Continuous native Gradio app that transcribes, translates, and plays complete cloned-voice dubs in capture order |
