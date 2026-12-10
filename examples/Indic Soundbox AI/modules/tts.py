@@ -3,6 +3,7 @@ import base64
 import wave
 import io
 import requests
+import json
 import re # Added for regex cleaning
 from dotenv import load_dotenv
 
@@ -11,6 +12,34 @@ load_dotenv()
 SARVAM_API_KEY = os.getenv("SARVAM_API_KEY")
 TTS_CHARACTER_LIMIT = 2500 # As per Sarvam API documentation (bulbul:v3)
 MIN_TEXT_LENGTH_FOR_FORCED_TWO_WAY_SPLIT = 20 # Chars, don't split very short texts forcibly
+INSUFFICIENT_CREDITS_MESSAGE = "Sarvam API credits exhausted. Your Sarvam AI account does not have sufficient API credits to complete this request. Please check your account balance and add credits through the Sarvam AI Dashboard."
+
+
+class InsufficientCreditsError(Exception):
+    pass
+
+
+def _is_insufficient_quota_response(response):
+    response_object = getattr(response, "response", response)
+    if getattr(response, "status_code", None) == 402 or getattr(response_object, "status_code", None) == 402:
+        return True
+    try:
+        payload = response_object if isinstance(response_object, dict) else response_object.json()
+    except (AttributeError, ValueError):
+        payload = getattr(response, "body", getattr(response_object, "body", None))
+        if isinstance(payload, (str, bytes, bytearray)):
+            try:
+                payload = json.loads(payload)
+            except (TypeError, ValueError):
+                return False
+    if not isinstance(payload, dict):
+        return False
+    error = payload.get("error")
+    codes = [payload.get("code"), payload.get("error_code")]
+    codes.extend((getattr(response, "code", None), getattr(response, "type", None), getattr(response, "error_code", None)))
+    if isinstance(error, dict):
+        codes.extend((error.get("code"), error.get("type")))
+    return "insufficient_quota_error" in codes
 
 def _clean_text_for_tts(text_input):
     """Cleans text by removing common markdown, multiple spaces, and emojis."""
@@ -68,6 +97,8 @@ def _call_sarvam_tts(text_chunk, lang_code, speaker='shubh', model='bulbul:v3'):
 
     response = requests.post('https://api.sarvam.ai/text-to-speech', json=payload, headers=headers)
 
+    if _is_insufficient_quota_response(response):
+        raise InsufficientCreditsError(INSUFFICIENT_CREDITS_MESSAGE)
     if not response.ok:
         error_msg = f"Sarvam TTS API request failed for chunk with status {response.status_code}: {response.text}"
         print(f"[modules/tts.py] _call_sarvam_tts: {error_msg}")
@@ -266,6 +297,8 @@ def text_to_speech(text, lang_code, speaker='shubh', model='bulbul:v3'):
         try:
             base64_audio_chunk = _call_sarvam_tts(chunk, lang_code, speaker, model)
             base64_audio_parts.append(base64_audio_chunk)
+        except InsufficientCreditsError:
+            raise
         except Exception as e:
             print(f"[modules/tts.py] text_to_speech: CRITICAL - Error synthesizing audio for chunk {i+1} ('{chunk[:50]}...'). Error: {e}")
             raise Exception(f"Failed to synthesize complete audio due to error in chunk {i+1}. {e}")

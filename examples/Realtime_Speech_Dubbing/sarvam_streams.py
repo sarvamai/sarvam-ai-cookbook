@@ -1,5 +1,6 @@
 import base64
 import io
+import json
 import wave
 from contextlib import AsyncExitStack
 from typing import Any
@@ -13,6 +14,35 @@ from sarvamai import (
 
 from audio import validate_reference_pcm
 from config import DEFAULT_PAUSE_SECONDS, SAMPLE_RATE, to_saaras_language
+
+INSUFFICIENT_CREDITS_MESSAGE = "Sarvam API credits exhausted. Your Sarvam AI account does not have sufficient API credits to complete this request. Please check your account balance and add credits through the Sarvam AI Dashboard."
+
+
+class InsufficientCreditsError(Exception):
+    pass
+
+
+def _is_insufficient_quota_response(response):
+    response_object = getattr(response, "response", response)
+    if getattr(response, "status_code", None) == 402 or getattr(response_object, "status_code", None) == 402:
+        return True
+    try:
+        payload = response_object if isinstance(response_object, dict) else response_object.json()
+    except (AttributeError, ValueError):
+        payload = getattr(response, "body", getattr(response_object, "body", None))
+        if isinstance(payload, (str, bytes, bytearray)):
+            try:
+                payload = json.loads(payload)
+            except (TypeError, ValueError):
+                return False
+    if not isinstance(payload, dict):
+        return False
+    error = payload.get("error")
+    codes = [payload.get("code"), payload.get("error_code")]
+    codes.extend((getattr(response, "code", None), getattr(response, "type", None), getattr(response, "error_code", None)))
+    if isinstance(error, dict):
+        codes.extend((error.get("code"), error.get("type")))
+    return "insufficient_quota_error" in codes
 
 
 class SaarasRealtime:
@@ -42,9 +72,11 @@ class SaarasRealtime:
                     sample_rate="16000",
                 )
             )
-        except BaseException:
+        except BaseException as error:
             await self._exit_stack.aclose()
             self._exit_stack = None
+            if _is_insufficient_quota_response(error):
+                raise InsufficientCreditsError(INSUFFICIENT_CREDITS_MESSAGE) from None
             raise
 
     async def send_audio(self, pcm: bytes) -> None:
@@ -102,7 +134,12 @@ class VoiceCloningClient:
             kwargs["remove_background_noise"] = self._remove_background_noise
             kwargs["ref_audio"] = reference_wav
 
-        response = await self._client.voice_cloning.convert(**kwargs)
+        try:
+            response = await self._client.voice_cloning.convert(**kwargs)
+        except Exception as error:
+            if _is_insufficient_quota_response(error):
+                raise InsufficientCreditsError(INSUFFICIENT_CREDITS_MESSAGE) from None
+            raise
         return base64.b64decode(response.audio_b64)
 
     @staticmethod

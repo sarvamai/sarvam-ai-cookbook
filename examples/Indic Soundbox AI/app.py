@@ -1,4 +1,5 @@
 import os
+import json
 from flask import Flask, request, jsonify, render_template, Response
 from dotenv import load_dotenv
 import uuid # For generating unique IDs
@@ -17,6 +18,34 @@ app = Flask(__name__)
 # Temporary in-memory store for audio data
 # For a production app, consider a more robust solution (e.g., Redis, temp files with cleanup)
 temp_audio_store = {}
+INSUFFICIENT_CREDITS_MESSAGE = "Sarvam API credits exhausted. Your Sarvam AI account does not have sufficient API credits to complete this request. Please check your account balance and add credits through the Sarvam AI Dashboard."
+
+
+class InsufficientCreditsError(Exception):
+    pass
+
+
+def _is_insufficient_quota_response(response):
+    response_object = getattr(response, "response", response)
+    if getattr(response, "status_code", None) == 402 or getattr(response_object, "status_code", None) == 402:
+        return True
+    try:
+        payload = response_object if isinstance(response_object, dict) else response_object.json()
+    except (AttributeError, ValueError):
+        payload = getattr(response, "body", getattr(response_object, "body", None))
+        if isinstance(payload, (str, bytes, bytearray)):
+            try:
+                payload = json.loads(payload)
+            except (TypeError, ValueError):
+                return False
+    if not isinstance(payload, dict):
+        return False
+    error = payload.get("error")
+    codes = [payload.get("code"), payload.get("error_code")]
+    codes.extend((getattr(response, "code", None), getattr(response, "type", None), getattr(response, "error_code", None)))
+    if isinstance(error, dict):
+        codes.extend((error.get("code"), error.get("type")))
+    return "insufficient_quota_error" in codes
 
 # Check for API key at startup
 SARVAM_API_KEY = os.getenv("SARVAM_API_KEY")
@@ -47,6 +76,8 @@ def asr_route():
              return jsonify({'error': 'ASR failed to transcribe audio'}), 500
         return jsonify({'transcript': transcript})
     except Exception as e:
+        if _is_insufficient_quota_response(e):
+            return jsonify({'error': INSUFFICIENT_CREDITS_MESSAGE}), 402
         print(f"ASR Error: {e}")
         return jsonify({'error': str(e)}), 500
 
@@ -61,6 +92,8 @@ def lid_route():
         lid_result = identify_language(text)
         return jsonify(lid_result)
     except Exception as e:
+        if _is_insufficient_quota_response(e):
+            return jsonify({'error': INSUFFICIENT_CREDITS_MESSAGE}), 402
         print(f"LID Error: {e}")
         return jsonify({'error': str(e)}), 500
 
@@ -78,6 +111,8 @@ def chat_route():
         print(f"/chat route: LLM generated bot reply: '{bot_reply_text}'")
         return jsonify({'reply': bot_reply_text})
     except Exception as e:
+        if _is_insufficient_quota_response(e):
+            return jsonify({'error': INSUFFICIENT_CREDITS_MESSAGE}), 402
         print(f"/chat route: Error during LLM call: {e}")
         return jsonify({'error': str(e)}), 500
 
@@ -117,6 +152,8 @@ def tts_route():
         print(f"/tts route: Stored audio with id: {audio_id}")
         return jsonify({'audio_id': audio_id})
     except Exception as e:
+        if _is_insufficient_quota_response(e):
+            return jsonify({'error': INSUFFICIENT_CREDITS_MESSAGE}), 402
         print(f"/tts route: Error during TTS processing: {e}")
         return jsonify({'error': str(e)}), 500
 

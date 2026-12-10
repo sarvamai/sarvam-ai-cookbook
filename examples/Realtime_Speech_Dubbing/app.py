@@ -1,4 +1,5 @@
 import asyncio
+import json
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
@@ -25,6 +26,36 @@ OUTPUT_DIR = Path(__file__).resolve().parent / "outputs"
 NONE_VOICE_VALUE = ""
 NONE_VOICE_CHOICE = ("None", NONE_VOICE_VALUE)
 VOICE_LIST_PAGE_SIZE = 200
+INSUFFICIENT_CREDITS_MESSAGE = "Sarvam API credits exhausted. Your Sarvam AI account does not have sufficient API credits to complete this request. Please check your account balance and add credits through the Sarvam AI Dashboard."
+
+
+class InsufficientCreditsError(Exception):
+    pass
+
+
+def _is_insufficient_quota_response(response):
+    if type(response).__name__ == "InsufficientCreditsError" and str(response) == INSUFFICIENT_CREDITS_MESSAGE:
+        return True
+    response_object = getattr(response, "response", response)
+    if getattr(response, "status_code", None) == 402 or getattr(response_object, "status_code", None) == 402:
+        return True
+    try:
+        payload = response_object if isinstance(response_object, dict) else response_object.json()
+    except (AttributeError, ValueError):
+        payload = getattr(response, "body", getattr(response_object, "body", None))
+        if isinstance(payload, (str, bytes, bytearray)):
+            try:
+                payload = json.loads(payload)
+            except (TypeError, ValueError):
+                return False
+    if not isinstance(payload, dict):
+        return False
+    error = payload.get("error")
+    codes = [payload.get("code"), payload.get("error_code")]
+    codes.extend((getattr(response, "code", None), getattr(response, "type", None), getattr(response, "error_code", None)))
+    if isinstance(error, dict):
+        codes.extend((error.get("code"), error.get("type")))
+    return "insufficient_quota_error" in codes
 
 
 def saved_voice_id_or_none(value) -> str | None:
@@ -78,7 +109,9 @@ async def load_saved_voices():
     try:
         client = AsyncSarvamAI(api_subscription_key=get_api_key())
         choices = saved_voice_choices(await list_saved_voices(client))
-    except Exception:
+    except Exception as error:
+        if _is_insufficient_quota_response(error):
+            gr.Warning(INSUFFICIENT_CREDITS_MESSAGE)
         choices = [NONE_VOICE_CHOICE]
     return gr.Dropdown(choices=choices, value=NONE_VOICE_VALUE)
 
@@ -330,9 +363,12 @@ def create_app(
                     if session is not None:
                         await session.stop()
                     lifecycle.pending = None
-                    return lifecycle_result(
-                        lifecycle, True, f"Start failed: {error}"
+                    message = (
+                        INSUFFICIENT_CREDITS_MESSAGE
+                        if _is_insufficient_quota_response(error)
+                        else f"Start failed: {error}"
                     )
+                    return lifecycle_result(lifecycle, True, message)
 
             try:
                 await session.start()
@@ -347,8 +383,10 @@ def create_app(
                     await session.stop()
                     if lifecycle.active is not None or lifecycle.pending is not None:
                         return lifecycle_result(lifecycle, False, "Listening")
-                    stage_value = (
-                        "Stopped" if cancelled else f"Start failed: {error}"
+                    stage_value = "Stopped" if cancelled else (
+                        INSUFFICIENT_CREDITS_MESSAGE
+                        if _is_insufficient_quota_response(error)
+                        else f"Start failed: {error}"
                     )
                     return lifecycle_result(lifecycle, True, stage_value)
 
@@ -393,7 +431,12 @@ def create_app(
             try:
                 update = await session.handle_audio(sample_rate, samples)
             except Exception as error:
-                yield gr.skip(), "", "", [], 0, f"Audio error: {error}"
+                message = (
+                    INSUFFICIENT_CREDITS_MESSAGE
+                    if _is_insufficient_quota_response(error)
+                    else f"Audio error: {error}"
+                )
+                yield gr.skip(), "", "", [], 0, message
                 return
 
             rows = [

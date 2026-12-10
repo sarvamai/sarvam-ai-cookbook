@@ -7,6 +7,34 @@ from typing import Dict, Any
 # Constants
 LID_API_URL = "https://api.sarvam.ai/text-lid"
 CHAT_API_URL = "https://api.sarvam.ai/v1/chat/completions"
+INSUFFICIENT_CREDITS_MESSAGE = "Sarvam API credits exhausted. Your Sarvam AI account does not have sufficient API credits to complete this request. Please check your account balance and add credits through the Sarvam AI Dashboard."
+
+
+class InsufficientCreditsError(Exception):
+    pass
+
+
+def _is_insufficient_quota_response(response):
+    response_object = getattr(response, "response", response)
+    if getattr(response, "status_code", None) == 402 or getattr(response_object, "status_code", None) == 402:
+        return True
+    try:
+        payload = response_object if isinstance(response_object, dict) else response_object.json()
+    except (AttributeError, ValueError):
+        payload = getattr(response, "body", getattr(response_object, "body", None))
+        if isinstance(payload, (str, bytes, bytearray)):
+            try:
+                payload = json.loads(payload)
+            except (TypeError, ValueError):
+                return False
+    if not isinstance(payload, dict):
+        return False
+    error = payload.get("error")
+    codes = [payload.get("code"), payload.get("error_code")]
+    codes.extend((getattr(response, "code", None), getattr(response, "type", None), getattr(response, "error_code", None)))
+    if isinstance(error, dict):
+        codes.extend((error.get("code"), error.get("type")))
+    return "insufficient_quota_error" in codes
 
 def identify_language(text: str, api_key: str) -> Dict[str, Any]:
     """Identify the language of the input text using Sarvam's LID API."""
@@ -20,6 +48,8 @@ def identify_language(text: str, api_key: str) -> Dict[str, Any]:
     }
     
     response = requests.post(LID_API_URL, headers=headers, json=payload)
+    if _is_insufficient_quota_response(response):
+        raise InsufficientCreditsError(INSUFFICIENT_CREDITS_MESSAGE)
     response.raise_for_status()
     return response.json()
 
@@ -47,6 +77,8 @@ def get_explanation(question: str, language_code: str, grade_level: int, api_key
     }
     
     response = requests.post(CHAT_API_URL, headers=headers, json=payload)
+    if _is_insufficient_quota_response(response):
+        raise InsufficientCreditsError(INSUFFICIENT_CREDITS_MESSAGE)
     response.raise_for_status()
     return response.json()
 
@@ -84,6 +116,8 @@ def main():
         else:
             print("No explanation generated. Please try again.")
             
+    except InsufficientCreditsError as e:
+        print(str(e))
     except requests.exceptions.RequestException as e:
         print(f"Error making API request: {e}")
     except Exception as e:

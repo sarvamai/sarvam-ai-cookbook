@@ -21,6 +21,34 @@ app.config["SECRET_KEY"] = config.SECRET_KEY
 socketio = SocketIO(app, cors_allowed_origins=config.CORS_ALLOWED_ORIGINS)
 
 SARVAM_API_KEY = config.SARVAM_API_KEY
+INSUFFICIENT_CREDITS_MESSAGE = "Sarvam API credits exhausted. Your Sarvam AI account does not have sufficient API credits to complete this request. Please check your account balance and add credits through the Sarvam AI Dashboard."
+
+
+class InsufficientCreditsError(Exception):
+    pass
+
+
+def _is_insufficient_quota_response(response):
+    response_object = getattr(response, "response", response)
+    if getattr(response, "status_code", None) == 402 or getattr(response_object, "status_code", None) == 402:
+        return True
+    try:
+        payload = response_object if isinstance(response_object, dict) else response_object.json()
+    except (AttributeError, ValueError):
+        payload = getattr(response, "body", getattr(response_object, "body", None))
+        if isinstance(payload, (str, bytes, bytearray)):
+            try:
+                payload = json.loads(payload)
+            except (TypeError, ValueError):
+                return False
+    if not isinstance(payload, dict):
+        return False
+    error = payload.get("error")
+    codes = [payload.get("code"), payload.get("error_code")]
+    codes.extend((getattr(response, "code", None), getattr(response, "type", None), getattr(response, "error_code", None)))
+    if isinstance(error, dict):
+        codes.extend((error.get("code"), error.get("type")))
+    return "insufficient_quota_error" in codes
 
 # saaras:v3-realtime, gated by the enable_saaras_v3_realtime_streaming_users
 # beta flag. Not yet wrapped by the sarvamai SDK (0.1.28), so this connects
@@ -221,12 +249,16 @@ class CaptionSession:
         try:
             self.loop.run_until_complete(self._session())
         except Exception as e:
-            logger.error(f"[{self.sid}] session loop error: {e}")
+            quota_error = _is_insufficient_quota_response(e)
+            message = INSUFFICIENT_CREDITS_MESSAGE if quota_error else str(e)
+            logger.error(f"[{self.sid}] session loop error: {message}")
             self._stopped = True
             caption_sessions.pop(self.sid, None)
             with app.app_context():
                 socketio.emit(
-                    "error", {"message": f"Captioning failed to start: {e}"}, to=self.sid
+                    "error",
+                    {"message": message if quota_error else f"Captioning failed to start: {message}"},
+                    to=self.sid,
                 )
         finally:
             self.loop.close()
@@ -290,11 +322,18 @@ class CaptionSession:
                 event = msg.get("event")
 
                 if event == "error":
-                    message = msg.get("message") or str(msg)
-                    logger.error(f"[{self.sid}] stream error ({msg.get('code')}): {message}")
+                    quota_error = _is_insufficient_quota_response(msg)
+                    message = INSUFFICIENT_CREDITS_MESSAGE if quota_error else (msg.get("message") or str(msg))
+                    logger.error(
+                        f"[{self.sid}] stream error: {message}"
+                        if quota_error
+                        else f"[{self.sid}] stream error ({msg.get('code')}): {message}"
+                    )
                     with app.app_context():
                         socketio.emit(
-                            "error", {"message": f"Captioning error: {message}"}, to=self.sid
+                            "error",
+                            {"message": message if quota_error else f"Captioning error: {message}"},
+                            to=self.sid,
                         )
                     if msg.get("is_fatal"):
                         break
@@ -398,7 +437,12 @@ class CaptionSession:
         except asyncio.CancelledError:
             pass
         except Exception as e:
-            logger.info(f"[{self.sid}] receiver ended: {e}")
+            quota_error = _is_insufficient_quota_response(e)
+            message = INSUFFICIENT_CREDITS_MESSAGE if quota_error else str(e)
+            logger.info(f"[{self.sid}] receiver ended: {message}")
+            if quota_error:
+                with app.app_context():
+                    socketio.emit("error", {"message": message}, to=self.sid)
 
     async def _translate_and_emit(self, text, source_language_code):
         translated = await self._translate(text, source_language_code)
