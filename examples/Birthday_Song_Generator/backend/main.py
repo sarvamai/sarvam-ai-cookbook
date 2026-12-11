@@ -86,6 +86,13 @@ async def generate_song(data: UserAnswers):
                 "reasoning_effort": "low"
             },
         )
+        # HTTP 402 means the account is out of credits; retrying won't help.
+        if response.status_code == 402:
+            raise HTTPException(
+                status_code=402,
+                detail="Your Sarvam API credits are exhausted. "
+                "Add credits at https://indus.sarvam.ai and try again.",
+            )
         response.raise_for_status()
     except requests.exceptions.RequestException as exc:
         raise HTTPException(

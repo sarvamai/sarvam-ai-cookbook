@@ -5,6 +5,7 @@ from typing import Any
 import httpx
 
 from config import (
+    CREDITS_EXHAUSTED,
     GEMMA_BACKOFF_SECONDS,
     GEMMA_MAX_ATTEMPTS,
     GEMMA_TIMEOUT_SECONDS,
@@ -101,6 +102,8 @@ class GemmaTranslator:
                     error, (asyncio.TimeoutError, httpx.TransportError)
                 ) or status_code in RETRYABLE_STATUS_CODES
                 if not retryable:
+                    if status_code == 402:
+                        raise TranslationError(CREDITS_EXHAUSTED) from error
                     if status_code is None:
                         raise TranslationError(
                             "Gemma translation failed with a non-retryable error."

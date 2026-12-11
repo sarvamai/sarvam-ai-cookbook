@@ -8,6 +8,7 @@ import numpy as np
 from sarvamai import AsyncSarvamAI
 
 from config import (
+    CREDITS_EXHAUSTED,
     DEFAULT_MAX_REFERENCE_SECONDS,
     DEFAULT_PAUSE_SECONDS,
     MAX_REFERENCE_SECONDS,
@@ -15,6 +16,7 @@ from config import (
     SOURCE_LANGUAGES,
     TARGET_LANGUAGES,
     get_api_key,
+    is_out_of_credits,
 )
 from interpreter import InterpreterSession, SessionSettings, SessionUpdate
 from playback import PlaybackQueue
@@ -78,7 +80,9 @@ async def load_saved_voices():
     try:
         client = AsyncSarvamAI(api_subscription_key=get_api_key())
         choices = saved_voice_choices(await list_saved_voices(client))
-    except Exception:
+    except Exception as error:
+        if is_out_of_credits(error):
+            gr.Warning(CREDITS_EXHAUSTED)
         choices = [NONE_VOICE_CHOICE]
     return gr.Dropdown(choices=choices, value=NONE_VOICE_VALUE)
 
@@ -347,9 +351,12 @@ def create_app(
                     await session.stop()
                     if lifecycle.active is not None or lifecycle.pending is not None:
                         return lifecycle_result(lifecycle, False, "Listening")
-                    stage_value = (
-                        "Stopped" if cancelled else f"Start failed: {error}"
-                    )
+                    if cancelled:
+                        stage_value = "Stopped"
+                    elif is_out_of_credits(error):
+                        stage_value = CREDITS_EXHAUSTED
+                    else:
+                        stage_value = f"Start failed: {error}"
                     return lifecycle_result(lifecycle, True, stage_value)
 
             async with lifecycle.lock:

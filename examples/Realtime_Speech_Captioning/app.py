@@ -10,6 +10,7 @@ import websockets
 from flask import Flask, render_template, request
 from flask_socketio import SocketIO, emit
 from sarvamai import AsyncSarvamAI
+from sarvamai.core.api_error import ApiError
 
 import config
 
@@ -27,6 +28,12 @@ SARVAM_API_KEY = config.SARVAM_API_KEY
 # directly with `websockets` against the documented wire protocol instead of
 # `client.speech_to_text_streaming.connect(...)`.
 REALTIME_WS_URL = "wss://api.sarvam.ai/speech-to-text-realtime/ws"
+
+# Shown when the account is out of credits (HTTP 402); retrying won't help.
+CREDITS_EXHAUSTED = (
+    "Your Sarvam API credits are exhausted. "
+    "Add credits at https://indus.sarvam.ai and try again."
+)
 
 # The realtime endpoint's own language_code enum spells Odia "or-IN", while
 # every other Sarvam API this app talks to (Translate, TTS) spells it
@@ -291,6 +298,8 @@ class CaptionSession:
 
                 if event == "error":
                     message = msg.get("message") or str(msg)
+                    if msg.get("status_code") == 402 or msg.get("code") == "insufficient_quota_error":
+                        message = CREDITS_EXHAUSTED
                     logger.error(f"[{self.sid}] stream error ({msg.get('code')}): {message}")
                     with app.app_context():
                         socketio.emit(
@@ -491,6 +500,10 @@ class CaptionSession:
             return translated
         except Exception as e:
             logger.error(f"[{self.sid}] translation to {target} ({model}) failed: {e}")
+            # Out of credits: tell the user instead of silently dropping captions.
+            if isinstance(e, ApiError) and e.status_code == 402:
+                with app.app_context():
+                    socketio.emit("error", {"message": CREDITS_EXHAUSTED}, to=self.sid)
             return None
 
 

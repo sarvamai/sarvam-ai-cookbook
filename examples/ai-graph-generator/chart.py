@@ -10,6 +10,11 @@ import re
 
 load_dotenv()
 
+CREDITS_EXHAUSTED = (
+    "Your Sarvam API credits are exhausted. "
+    "Add credits at https://indus.sarvam.ai and try again."
+)
+
 # Indic scripts → (Unicode range, fonts that can render them). Matplotlib's
 # default font shows boxes (□□□) for these scripts, so when a prompt is written
 # in an Indic language we switch to one of these fonts to render native labels.
@@ -153,6 +158,10 @@ class VisualizationAgent:
             return None
 
         except Exception as e:
+            # HTTP 402 means the account is out of credits; retrying won't help.
+            if isinstance(e, openai.APIStatusError) and e.status_code == 402:
+                st.error(CREDITS_EXHAUSTED)
+                st.stop()
             st.error(f"Error in visualization generation: {str(e)}")
             return None
 

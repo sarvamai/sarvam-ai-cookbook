@@ -6,6 +6,8 @@ import requests
 import re # Added for regex cleaning
 from dotenv import load_dotenv
 
+from modules.credits import InsufficientCreditsError, raise_if_out_of_credits
+
 load_dotenv()
 
 SARVAM_API_KEY = os.getenv("SARVAM_API_KEY")
@@ -67,6 +69,7 @@ def _call_sarvam_tts(text_chunk, lang_code, speaker='shubh', model='bulbul:v3'):
     }
 
     response = requests.post('https://api.sarvam.ai/text-to-speech', json=payload, headers=headers)
+    raise_if_out_of_credits(response)
 
     if not response.ok:
         error_msg = f"Sarvam TTS API request failed for chunk with status {response.status_code}: {response.text}"
@@ -266,6 +269,8 @@ def text_to_speech(text, lang_code, speaker='shubh', model='bulbul:v3'):
         try:
             base64_audio_chunk = _call_sarvam_tts(chunk, lang_code, speaker, model)
             base64_audio_parts.append(base64_audio_chunk)
+        except InsufficientCreditsError:
+            raise  # no point trying the remaining chunks
         except Exception as e:
             print(f"[modules/tts.py] text_to_speech: CRITICAL - Error synthesizing audio for chunk {i+1} ('{chunk[:50]}...'). Error: {e}")
             raise Exception(f"Failed to synthesize complete audio due to error in chunk {i+1}. {e}")

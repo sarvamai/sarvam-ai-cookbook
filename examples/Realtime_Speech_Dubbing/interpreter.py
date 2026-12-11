@@ -18,11 +18,13 @@ from sarvamai import (
 
 from audio import normalize_audio, pcm_to_wav
 from config import (
+    CREDITS_EXHAUSTED,
     DEFAULT_MAX_REFERENCE_SECONDS,
     DEFAULT_PAUSE_SECONDS,
     FINAL_TIMEOUT_SECONDS,
     MAX_REFERENCE_SECONDS,
     SAMPLE_RATE,
+    is_out_of_credits,
 )
 from playback import CompletedAudio, combine_dubbed_chunks
 from sarvam_streams import SaarasRealtime, VoiceCloningClient
@@ -304,7 +306,10 @@ class InterpreterSession:
                 self._mark_timing(message.utterance_idx, "vad_end")
                 self._close_vad_audio(message.utterance_idx)
             elif isinstance(message, RealtimeError):
-                self.status = f"STT error: {message.message}"
+                if is_out_of_credits(message) or message.code == "insufficient_quota_error":
+                    self.status = CREDITS_EXHAUSTED
+                else:
+                    self.status = f"STT error: {message.message}"
                 if message.is_fatal:
                     await self.stop()
                     return
@@ -465,15 +470,16 @@ class InterpreterSession:
                 raise
             except Exception as error:
                 self._timings.pop(item.sequence, None)
+                reason = CREDITS_EXHAUSTED if is_out_of_credits(error) else str(error)
                 self.history.append(
                     SegmentResult(
                         sequence=item.sequence,
                         source=item.source,
                         translation=translation,
-                        error=str(error),
+                        error=reason,
                     )
                 )
-                self.status = f"Segment {item.sequence} failed: {error}"
+                self.status = f"Segment {item.sequence} failed: {reason}"
             else:
                 self.history.append(
                     SegmentResult(

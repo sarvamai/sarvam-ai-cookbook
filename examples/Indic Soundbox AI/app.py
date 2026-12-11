@@ -9,6 +9,7 @@ from modules.asr import speech_to_text
 from modules.lid import identify_language
 from modules.llm import get_chat_completion
 from modules.tts import text_to_speech
+from modules.credits import InsufficientCreditsError
 
 load_dotenv()
 
@@ -46,6 +47,8 @@ def asr_route():
         if transcript is None:
              return jsonify({'error': 'ASR failed to transcribe audio'}), 500
         return jsonify({'transcript': transcript})
+    except InsufficientCreditsError as e:
+        return jsonify({'error': str(e)}), 402
     except Exception as e:
         print(f"ASR Error: {e}")
         return jsonify({'error': str(e)}), 500
@@ -60,6 +63,8 @@ def lid_route():
     try:
         lid_result = identify_language(text)
         return jsonify(lid_result)
+    except InsufficientCreditsError as e:
+        return jsonify({'error': str(e)}), 402
     except Exception as e:
         print(f"LID Error: {e}")
         return jsonify({'error': str(e)}), 500
@@ -77,6 +82,8 @@ def chat_route():
         bot_reply_text = get_chat_completion(user_text)
         print(f"/chat route: LLM generated bot reply: '{bot_reply_text}'")
         return jsonify({'reply': bot_reply_text})
+    except InsufficientCreditsError as e:
+        return jsonify({'error': str(e)}), 402
     except Exception as e:
         print(f"/chat route: Error during LLM call: {e}")
         return jsonify({'error': str(e)}), 500
@@ -116,6 +123,8 @@ def tts_route():
 
         print(f"/tts route: Stored audio with id: {audio_id}")
         return jsonify({'audio_id': audio_id})
+    except InsufficientCreditsError as e:
+        return jsonify({'error': str(e)}), 402
     except Exception as e:
         print(f"/tts route: Error during TTS processing: {e}")
         return jsonify({'error': str(e)}), 500
