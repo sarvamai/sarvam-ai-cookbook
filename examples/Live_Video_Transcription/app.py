@@ -1,8 +1,8 @@
 from flask import Flask, render_template, request
 from flask_socketio import SocketIO, emit
 import asyncio
-import json
 from sarvamai import AsyncSarvamAI
+from sarvamai.core.api_error import ApiError
 import logging
 import threading
 import config
@@ -17,34 +17,10 @@ socketio = SocketIO(app, cors_allowed_origins=config.CORS_ALLOWED_ORIGINS)
 
 # Sarvam AI client
 SARVAM_API_KEY = config.SARVAM_API_KEY
-INSUFFICIENT_CREDITS_MESSAGE = "Sarvam API credits exhausted. Your Sarvam AI account does not have sufficient API credits to complete this request. Please check your account balance and add credits through the Sarvam AI Dashboard."
-
-
-class InsufficientCreditsError(Exception):
-    pass
-
-
-def _is_insufficient_quota_response(response):
-    response_object = getattr(response, "response", response)
-    if getattr(response, "status_code", None) == 402 or getattr(response_object, "status_code", None) == 402:
-        return True
-    try:
-        payload = response_object if isinstance(response_object, dict) else response_object.json()
-    except (AttributeError, ValueError):
-        payload = getattr(response, "body", getattr(response_object, "body", None))
-        if isinstance(payload, (str, bytes, bytearray)):
-            try:
-                payload = json.loads(payload)
-            except (TypeError, ValueError):
-                return False
-    if not isinstance(payload, dict):
-        return False
-    error = payload.get("error")
-    codes = [payload.get("code"), payload.get("error_code")]
-    codes.extend((getattr(response, "code", None), getattr(response, "type", None), getattr(response, "error_code", None)))
-    if isinstance(error, dict):
-        codes.extend((error.get("code"), error.get("type")))
-    return "insufficient_quota_error" in codes
+CREDITS_EXHAUSTED = (
+    "Your Sarvam API credits are exhausted. "
+    "Add credits at https://indus.sarvam.ai and try again."
+)
 
 
 def _extract_text(resp):
@@ -104,19 +80,17 @@ class StreamingSession:
         try:
             self.loop.run_until_complete(self._session())
         except Exception as e:
-            quota_error = _is_insufficient_quota_response(e)
-            message = INSUFFICIENT_CREDITS_MESSAGE if quota_error else str(e)
-            logger.error(f"[{self.mode}] session loop error: {message}")
+            logger.error(f"[{self.mode}] session loop error: {e}")
             self._stopped = True
             # Unregister so the client can retry with a fresh start_stream,
             # and let the browser know why nothing is coming through.
             streaming_sessions.pop((self.sid, self.mode), None)
+            message = f"Failed to start {self.mode} stream: {e}"
+            # HTTP 402 means the account is out of credits; retrying won't help.
+            if isinstance(e, ApiError) and e.status_code == 402:
+                message = CREDITS_EXHAUSTED
             with app.app_context():
-                socketio.emit(
-                    "error",
-                    {"message": message if quota_error else f"Failed to start {self.mode} stream: {message}"},
-                    to=self.sid,
-                )
+                socketio.emit("error", {"message": message}, to=self.sid)
         finally:
             self.loop.close()
 
@@ -161,12 +135,7 @@ class StreamingSession:
         except asyncio.CancelledError:
             pass
         except Exception as e:
-            quota_error = _is_insufficient_quota_response(e)
-            message = INSUFFICIENT_CREDITS_MESSAGE if quota_error else str(e)
-            logger.info(f"[{self.mode}] receiver ended: {message}")
-            if quota_error:
-                with app.app_context():
-                    socketio.emit("error", {"message": message}, to=self.sid)
+            logger.info(f"[{self.mode}] receiver ended: {e}")
 
 
 # Active streaming sessions keyed by (sid, mode)

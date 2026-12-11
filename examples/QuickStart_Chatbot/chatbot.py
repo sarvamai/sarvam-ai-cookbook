@@ -1,37 +1,6 @@
 # Import necessary libraries
 import argparse  # This is for parsing command-line arguments (like your API key).
-import json
 import requests  # This is for making HTTP requests to the Sarvam AI API.
-
-
-INSUFFICIENT_CREDITS_MESSAGE = "Sarvam API credits exhausted. Your Sarvam AI account does not have sufficient API credits to complete this request. Please check your account balance and add credits through the Sarvam AI Dashboard."
-
-
-class InsufficientCreditsError(Exception):
-    pass
-
-
-def _is_insufficient_quota_response(response):
-    response_object = getattr(response, "response", response)
-    if getattr(response, "status_code", None) == 402 or getattr(response_object, "status_code", None) == 402:
-        return True
-    try:
-        payload = response_object if isinstance(response_object, dict) else response_object.json()
-    except (AttributeError, ValueError):
-        payload = getattr(response, "body", getattr(response_object, "body", None))
-        if isinstance(payload, (str, bytes, bytearray)):
-            try:
-                payload = json.loads(payload)
-            except (TypeError, ValueError):
-                return False
-    if not isinstance(payload, dict):
-        return False
-    error = payload.get("error")
-    codes = [payload.get("code"), payload.get("error_code")]
-    codes.extend((getattr(response, "code", None), getattr(response, "type", None), getattr(response, "error_code", None)))
-    if isinstance(error, dict):
-        codes.extend((error.get("code"), error.get("type")))
-    return "insufficient_quota_error" in codes
 
 
 # This function sends the full conversation to the Sarvam AI API and gets a response.
@@ -57,8 +26,12 @@ def get_chat_response(api_key, messages):
     response = requests.post(
         "https://api.sarvam.ai/v1/chat/completions", headers=headers, json=data
     )
-    if _is_insufficient_quota_response(response):
-        raise InsufficientCreditsError(INSUFFICIENT_CREDITS_MESSAGE)
+    # HTTP 402 means your account is out of credits; retrying won't help.
+    if response.status_code == 402:
+        raise SystemExit(
+            "Your Sarvam API credits are exhausted. "
+            "Add credits at https://indus.sarvam.ai and try again."
+        )
     response.raise_for_status()  # This will raise an error if the request fails.
     # This extracts the bot's message from the JSON response.
     return response.json()["choices"][0]["message"]["content"]
@@ -102,9 +75,6 @@ def main():
             print(f"Bot: {bot_response}")
             # Remember the bot's reply so it has context for the next turn.
             messages.append({"role": "assistant", "content": bot_response})
-        except InsufficientCreditsError as e:
-            print(str(e))
-            messages.pop()
         except requests.exceptions.RequestException as e:
             print(f"An error occurred: {e}")
             # Drop the failed user turn so history stays consistent.

@@ -1,11 +1,11 @@
 import asyncio
-import json
 from collections.abc import Awaitable, Callable
 from typing import Any
 
 import httpx
 
 from config import (
+    CREDITS_EXHAUSTED,
     GEMMA_BACKOFF_SECONDS,
     GEMMA_MAX_ATTEMPTS,
     GEMMA_TIMEOUT_SECONDS,
@@ -14,34 +14,6 @@ from config import (
 )
 
 RETRYABLE_STATUS_CODES = {408, 429, 500, 502, 503, 504}
-INSUFFICIENT_CREDITS_MESSAGE = "Sarvam API credits exhausted. Your Sarvam AI account does not have sufficient API credits to complete this request. Please check your account balance and add credits through the Sarvam AI Dashboard."
-
-
-class InsufficientCreditsError(Exception):
-    pass
-
-
-def _is_insufficient_quota_response(response):
-    response_object = getattr(response, "response", response)
-    if getattr(response, "status_code", None) == 402 or getattr(response_object, "status_code", None) == 402:
-        return True
-    try:
-        payload = response_object if isinstance(response_object, dict) else response_object.json()
-    except (AttributeError, ValueError):
-        payload = getattr(response, "body", getattr(response_object, "body", None))
-        if isinstance(payload, (str, bytes, bytearray)):
-            try:
-                payload = json.loads(payload)
-            except (TypeError, ValueError):
-                return False
-    if not isinstance(payload, dict):
-        return False
-    error = payload.get("error")
-    codes = [payload.get("code"), payload.get("error_code")]
-    codes.extend((getattr(response, "code", None), getattr(response, "type", None), getattr(response, "error_code", None)))
-    if isinstance(error, dict):
-        codes.extend((error.get("code"), error.get("type")))
-    return "insufficient_quota_error" in codes
 SYSTEM_PROMPT = (
     "You are an expert simultaneous interpreter for live stage speech. "
     "Translate for natural, fluent, contextually accurate delivery in the target "
@@ -122,18 +94,16 @@ class GemmaTranslator:
                 if not isinstance(content, str) or not content.strip():
                     raise TranslationError("Gemma returned blank translation content.")
                 return content.strip()
-            except InsufficientCreditsError:
-                raise
             except TranslationError:
                 raise
             except Exception as error:
-                if _is_insufficient_quota_response(error):
-                    raise InsufficientCreditsError(INSUFFICIENT_CREDITS_MESSAGE) from None
                 status_code = getattr(error, "status_code", None)
                 retryable = isinstance(
                     error, (asyncio.TimeoutError, httpx.TransportError)
                 ) or status_code in RETRYABLE_STATUS_CODES
                 if not retryable:
+                    if status_code == 402:
+                        raise TranslationError(CREDITS_EXHAUSTED) from error
                     if status_code is None:
                         raise TranslationError(
                             "Gemma translation failed with a non-retryable error."

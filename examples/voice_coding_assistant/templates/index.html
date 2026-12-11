@@ -376,13 +376,14 @@
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ prompt: e })
                 });
-                if (!o.ok) throw new Error;
-                const n = await o.json();
+                const n = await o.json().catch(() => ({}));
+                // Show the server's reason (e.g. out of credits) instead of a generic error.
+                if (!o.ok) throw new Error(n.error || n.code || `Server responded with ${o.status}`);
                 generatedCode = n.code || "";
                 output.textContent = generatedCode;
                 showToast("Generation Complete");
-            } catch {
-                output.textContent = "# Error generating code. Check connection.";
+            } catch (err) {
+                output.textContent = "# " + (err.message || "Error generating code. Check connection.");
                 showToast("Request failed");
             } finally {
                 t.classList.remove("generating");

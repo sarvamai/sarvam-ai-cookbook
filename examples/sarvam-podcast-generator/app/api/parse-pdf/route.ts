@@ -4,6 +4,15 @@ import { inflateRawSync } from 'zlib';
 const API_KEY = process.env.SARVAM_API_KEY ?? '';
 const BASE_URL = 'https://api.sarvam.ai/doc-digitization/job/v1';
 const HEADERS = { 'api-subscription-key': API_KEY, 'Content-Type': 'application/json' };
+const CREDITS_EXHAUSTED =
+  'Your Sarvam API credits are exhausted. Add credits at https://indus.sarvam.ai and try again.';
+
+class OutOfCreditsError extends Error {}
+
+// HTTP 402 means the account is out of credits; retrying won't help.
+function throwIfOutOfCredits(res: Response): void {
+  if (res.status === 402) throw new OutOfCreditsError(CREDITS_EXHAUSTED);
+}
 
 // Minimal ZIP extractor using the central directory — no external dependency.
 // Returns concatenated text of all entries whose name ends with one of `extensions`.
@@ -51,6 +60,7 @@ async function pollStatus(jobId: string, maxWaitMs = 120000): Promise<string> {
     const res = await fetch(`${BASE_URL}/${jobId}/status`, {
       headers: { 'api-subscription-key': API_KEY },
     });
+    throwIfOutOfCredits(res);
     if (!res.ok) throw new Error(`Status check failed: ${res.status}`);
     const data = await res.json();
     const state: string = data.job_state;
@@ -79,6 +89,7 @@ export async function POST(request: NextRequest) {
       headers: HEADERS,
       body: JSON.stringify({ job_parameters: { output_format: 'md', language: 'en-IN' } }),
     });
+    throwIfOutOfCredits(createRes);
     if (!createRes.ok) throw new Error(`Failed to create job: ${await createRes.text()}`);
     const { job_id } = await createRes.json();
 
@@ -88,6 +99,7 @@ export async function POST(request: NextRequest) {
       headers: HEADERS,
       body: JSON.stringify({ job_id, files: [file.name] }),
     });
+    throwIfOutOfCredits(uploadUrlRes);
     if (!uploadUrlRes.ok) throw new Error(`Failed to get upload URL: ${await uploadUrlRes.text()}`);
     const uploadData = await uploadUrlRes.json();
     const presignedUrl: string = uploadData.upload_urls[file.name]?.file_url;
@@ -111,6 +123,7 @@ export async function POST(request: NextRequest) {
       headers: HEADERS,
       body: JSON.stringify({}),
     });
+    throwIfOutOfCredits(startRes);
     if (!startRes.ok) throw new Error(`Failed to start job: ${await startRes.text()}`);
 
     // Step 5: Poll until complete
@@ -122,6 +135,7 @@ export async function POST(request: NextRequest) {
       headers: HEADERS,
       body: JSON.stringify({}),
     });
+    throwIfOutOfCredits(downloadUrlRes);
     if (!downloadUrlRes.ok) throw new Error(`Failed to get download URLs: ${await downloadUrlRes.text()}`);
     const downloadData = await downloadUrlRes.json();
 
@@ -157,7 +171,7 @@ export async function POST(request: NextRequest) {
     console.error('Document Intelligence error:', error);
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Failed to process PDF' },
-      { status: 500 }
+      { status: error instanceof OutOfCreditsError ? 402 : 500 }
     );
   }
 }

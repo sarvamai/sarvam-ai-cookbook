@@ -1,5 +1,4 @@
 import os
-import json
 import openai
 import streamlit as st
 from dotenv import load_dotenv
@@ -10,34 +9,11 @@ import matplotlib.font_manager as fm
 import re
 
 load_dotenv()
-INSUFFICIENT_CREDITS_MESSAGE = "Sarvam API credits exhausted. Your Sarvam AI account does not have sufficient API credits to complete this request. Please check your account balance and add credits through the Sarvam AI Dashboard."
 
-
-class InsufficientCreditsError(Exception):
-    pass
-
-
-def _is_insufficient_quota_response(response):
-    response_object = getattr(response, "response", response)
-    if getattr(response, "status_code", None) == 402 or getattr(response_object, "status_code", None) == 402:
-        return True
-    try:
-        payload = response_object if isinstance(response_object, dict) else response_object.json()
-    except (AttributeError, ValueError):
-        payload = getattr(response, "body", getattr(response_object, "body", None))
-        if isinstance(payload, (str, bytes, bytearray)):
-            try:
-                payload = json.loads(payload)
-            except (TypeError, ValueError):
-                return False
-    if not isinstance(payload, dict):
-        return False
-    error = payload.get("error")
-    codes = [payload.get("code"), payload.get("error_code")]
-    codes.extend((getattr(response, "code", None), getattr(response, "type", None), getattr(response, "error_code", None)))
-    if isinstance(error, dict):
-        codes.extend((error.get("code"), error.get("type")))
-    return "insufficient_quota_error" in codes
+CREDITS_EXHAUSTED = (
+    "Your Sarvam API credits are exhausted. "
+    "Add credits at https://indus.sarvam.ai and try again."
+)
 
 # Indic scripts → (Unicode range, fonts that can render them). Matplotlib's
 # default font shows boxes (□□□) for these scripts, so when a prompt is written
@@ -182,9 +158,10 @@ class VisualizationAgent:
             return None
 
         except Exception as e:
-            if _is_insufficient_quota_response(e):
-                st.error(str(InsufficientCreditsError(INSUFFICIENT_CREDITS_MESSAGE)))
-                return None
+            # HTTP 402 means the account is out of credits; retrying won't help.
+            if isinstance(e, openai.APIStatusError) and e.status_code == 402:
+                st.error(CREDITS_EXHAUSTED)
+                st.stop()
             st.error(f"Error in visualization generation: {str(e)}")
             return None
 

@@ -18,11 +18,13 @@ from sarvamai import (
 
 from audio import normalize_audio, pcm_to_wav
 from config import (
+    CREDITS_EXHAUSTED,
     DEFAULT_MAX_REFERENCE_SECONDS,
     DEFAULT_PAUSE_SECONDS,
     FINAL_TIMEOUT_SECONDS,
     MAX_REFERENCE_SECONDS,
     SAMPLE_RATE,
+    is_out_of_credits,
 )
 from playback import CompletedAudio, combine_dubbed_chunks
 from sarvam_streams import SaarasRealtime, VoiceCloningClient
@@ -41,36 +43,6 @@ TIMING_EVENTS = (
     "tts_start",
     "tts_end",
 )
-INSUFFICIENT_CREDITS_MESSAGE = "Sarvam API credits exhausted. Your Sarvam AI account does not have sufficient API credits to complete this request. Please check your account balance and add credits through the Sarvam AI Dashboard."
-
-
-class InsufficientCreditsError(Exception):
-    pass
-
-
-def _is_insufficient_quota_response(response):
-    if type(response).__name__ == "InsufficientCreditsError" and str(response) == INSUFFICIENT_CREDITS_MESSAGE:
-        return True
-    response_object = getattr(response, "response", response)
-    if getattr(response, "status_code", None) == 402 or getattr(response_object, "status_code", None) == 402:
-        return True
-    try:
-        payload = response_object if isinstance(response_object, dict) else response_object.json()
-    except (AttributeError, ValueError):
-        payload = getattr(response, "body", getattr(response_object, "body", None))
-        if isinstance(payload, (str, bytes, bytearray)):
-            try:
-                payload = json.loads(payload)
-            except (TypeError, ValueError):
-                return False
-    if not isinstance(payload, dict):
-        return False
-    error = payload.get("error")
-    codes = [payload.get("code"), payload.get("error_code")]
-    codes.extend((getattr(response, "code", None), getattr(response, "type", None), getattr(response, "error_code", None)))
-    if isinstance(error, dict):
-        codes.extend((error.get("code"), error.get("type")))
-    return "insufficient_quota_error" in codes
 
 
 @dataclass(frozen=True)
@@ -302,11 +274,7 @@ class InterpreterSession:
             except asyncio.CancelledError:
                 raise
             except Exception as error:
-                self.status = (
-                    INSUFFICIENT_CREDITS_MESSAGE
-                    if _is_insufficient_quota_response(error)
-                    else f"STT stream failed: {error}"
-                )
+                self.status = f"STT stream failed: {error}"
                 await self.stop()
                 return
 
@@ -338,11 +306,10 @@ class InterpreterSession:
                 self._mark_timing(message.utterance_idx, "vad_end")
                 self._close_vad_audio(message.utterance_idx)
             elif isinstance(message, RealtimeError):
-                self.status = (
-                    INSUFFICIENT_CREDITS_MESSAGE
-                    if _is_insufficient_quota_response(message)
-                    else f"STT error: {message.message}"
-                )
+                if is_out_of_credits(message) or message.code == "insufficient_quota_error":
+                    self.status = CREDITS_EXHAUSTED
+                else:
+                    self.status = f"STT error: {message.message}"
                 if message.is_fatal:
                     await self.stop()
                     return
@@ -503,24 +470,16 @@ class InterpreterSession:
                 raise
             except Exception as error:
                 self._timings.pop(item.sequence, None)
-                failure_message = (
-                    INSUFFICIENT_CREDITS_MESSAGE
-                    if _is_insufficient_quota_response(error)
-                    else str(error)
-                )
+                reason = CREDITS_EXHAUSTED if is_out_of_credits(error) else str(error)
                 self.history.append(
                     SegmentResult(
                         sequence=item.sequence,
                         source=item.source,
                         translation=translation,
-                        error=failure_message,
+                        error=reason,
                     )
                 )
-                self.status = (
-                    failure_message
-                    if _is_insufficient_quota_response(error)
-                    else f"Segment {item.sequence} failed: {failure_message}"
-                )
+                self.status = f"Segment {item.sequence} failed: {reason}"
             else:
                 self.history.append(
                     SegmentResult(
