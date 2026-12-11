@@ -20,36 +20,21 @@ SUPPORTED_LANGUAGES = {
     'mr-IN': 'Marathi',
     'gu-IN': 'Gujarati'
 }
-INSUFFICIENT_CREDITS_MESSAGE = "Sarvam API credits exhausted. Your Sarvam AI account does not have sufficient API credits to complete this request. Please check your account balance and add credits through the Sarvam AI Dashboard."
-
-
-class InsufficientCreditsError(Exception):
-    pass
-
-
-def _is_insufficient_quota_response(response):
-    response_object = getattr(response, "response", response)
-    if getattr(response, "status_code", None) == 402 or getattr(response_object, "status_code", None) == 402:
-        return True
-    try:
-        payload = response_object if isinstance(response_object, dict) else response_object.json()
-    except (AttributeError, ValueError):
-        payload = getattr(response, "body", getattr(response_object, "body", None))
-        if isinstance(payload, (str, bytes, bytearray)):
-            try:
-                payload = json.loads(payload)
-            except (TypeError, ValueError):
-                return False
-    if not isinstance(payload, dict):
-        return False
-    error = payload.get("error")
-    codes = [payload.get("code"), payload.get("error_code")]
-    codes.extend((getattr(response, "code", None), getattr(response, "type", None), getattr(response, "error_code", None)))
-    if isinstance(error, dict):
-        codes.extend((error.get("code"), error.get("type")))
-    return "insufficient_quota_error" in codes
+CREDITS_EXHAUSTED = (
+    "Your Sarvam API credits are exhausted. "
+    "Add credits at https://indus.sarvam.ai and try again."
+)
 
 # --- Backend AI Functions ---
+
+def stop_if_out_of_credits(response: requests.Response) -> None:
+    """HTTP 402 means the account is out of credits; retrying won't help.
+
+    st.stop() ends this run and is not caught by the app's `except Exception`.
+    """
+    if response.status_code == 402:
+        st.error(CREDITS_EXHAUSTED)
+        st.stop()
 
 def generate_english_presentation(topic: str, api_key: str, slide_count: int) -> list:
     """Generates presentation content (titles and bullet points) in English using the Chat API."""
@@ -60,8 +45,7 @@ def generate_english_presentation(topic: str, api_key: str, slide_count: int) ->
     """
     payload = {"model": "sarvam-105b", "max_tokens": 4000, "messages": [{"role": "user", "content": prompt}]}
     response = requests.post(CHAT_API_URL, headers=headers, json=payload)
-    if _is_insufficient_quota_response(response):
-        raise InsufficientCreditsError(INSUFFICIENT_CREDITS_MESSAGE)
+    stop_if_out_of_credits(response)
     response.raise_for_status()
     response_text = response.json()["choices"][0]["message"]["content"]
     if not response_text:
@@ -80,8 +64,7 @@ def translate_content(text: str, target_lang: str, api_key: str) -> str:
     headers = {"api-subscription-key": api_key, "Content-Type": "application/json"}
     payload = {"input": text, "source_language_code": "en-IN", "target_language_code": target_lang}
     response = requests.post(TRANSLATE_API_URL, headers=headers, json=payload)
-    if _is_insufficient_quota_response(response):
-        raise InsufficientCreditsError(INSUFFICIENT_CREDITS_MESSAGE)
+    stop_if_out_of_credits(response)
     response.raise_for_status()
     return response.json()["translated_text"]
 
@@ -149,8 +132,6 @@ if st.session_state.stage == 'enter_details':
                     st.session_state.stage = 'download'
                     st.rerun()
 
-                except InsufficientCreditsError as e:
-                    st.error(str(e))
                 except Exception as e:
                     st.error(f"An error occurred: {e}")
 

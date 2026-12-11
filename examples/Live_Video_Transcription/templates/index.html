@@ -148,7 +148,7 @@
         
         socket.on('error', function(error) {
             console.error('❌ Socket error:', error);
-            updateStatus('Connection error', 'error');
+            updateStatus((error && error.message) || 'Connection error', 'error');
         });
         
         socket.on('disconnect', function() {

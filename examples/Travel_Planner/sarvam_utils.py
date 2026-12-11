@@ -1,5 +1,4 @@
 import os
-import json
 import requests
 from dotenv import load_dotenv
 
@@ -7,39 +6,19 @@ load_dotenv()
 
 SARVAM_API_KEY = os.getenv('SARVAM_API_KEY')
 BASE_URL = "https://api.sarvam.ai/v1"
-INSUFFICIENT_CREDITS_MESSAGE = "Sarvam API credits exhausted. Your Sarvam AI account does not have sufficient API credits to complete this request. Please check your account balance and add credits through the Sarvam AI Dashboard."
+CREDITS_EXHAUSTED = (
+    "Your Sarvam API credits are exhausted. "
+    "Add credits at https://indus.sarvam.ai and try again."
+)
 
 
 class InsufficientCreditsError(Exception):
-    pass
+    """The Sarvam account has no credits left (HTTP 402). Retrying won't help."""
 
 
-def _is_insufficient_quota_response(response):
-    response_object = getattr(response, "response", response)
-    if getattr(response, "status_code", None) == 402 or getattr(response_object, "status_code", None) == 402:
-        return True
-    try:
-        payload = response_object if isinstance(response_object, dict) else response_object.json()
-    except (AttributeError, ValueError):
-        payload = getattr(response, "body", getattr(response_object, "body", None))
-        if isinstance(payload, (str, bytes, bytearray)):
-            try:
-                payload = json.loads(payload)
-            except (TypeError, ValueError):
-                return False
-    if not isinstance(payload, dict):
-        return False
-    error = payload.get("error")
-    codes = [payload.get("code"), payload.get("error_code")]
-    codes.extend((getattr(response, "code", None), getattr(response, "type", None), getattr(response, "error_code", None)))
-    if isinstance(error, dict):
-        codes.extend((error.get("code"), error.get("type")))
-    return "insufficient_quota_error" in codes
-
-
-def _raise_if_insufficient_quota(response):
-    if _is_insufficient_quota_response(response):
-        raise InsufficientCreditsError(INSUFFICIENT_CREDITS_MESSAGE)
+def _raise_if_out_of_credits(response):
+    if response.status_code == 402:
+        raise InsufficientCreditsError(CREDITS_EXHAUSTED)
 
 # Language code mapping
 LANGUAGE_CODES = {
@@ -66,7 +45,7 @@ def detect_language(text):
         headers=headers,
         json={"input": text}
     )
-    _raise_if_insufficient_quota(response)
+    _raise_if_out_of_credits(response)
     return response.json()
 
 def _chunk_text(text, max_length=900):
@@ -124,7 +103,7 @@ def translate_text(text, target_language, mode="formal"):
                 "numerals_format": "international"
             }
         )
-        _raise_if_insufficient_quota(response)
+        _raise_if_out_of_credits(response)
         data = response.json()
         # On any chunk failure, fall back to the original text for that chunk.
         translated_parts.append(data.get("translated_text", chunk))
@@ -146,7 +125,7 @@ def transliterate_text(text, source_language_code, target_language_code):
             "target_language_code": target_language_code
         }
     )
-    _raise_if_insufficient_quota(response)
+    _raise_if_out_of_credits(response)
     return response.json()
 
 def generate_itinerary(destination, duration, interests, budget, language="en"):
@@ -182,6 +161,6 @@ def generate_itinerary(destination, duration, interests, budget, language="en"):
             "max_tokens": 4000
         }
     )
-    _raise_if_insufficient_quota(response)
-    
+    _raise_if_out_of_credits(response)
+
     return response.json() 

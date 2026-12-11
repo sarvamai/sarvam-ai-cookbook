@@ -13,6 +13,20 @@ GEMMA_TIMEOUT_SECONDS = 20.0
 GEMMA_MAX_ATTEMPTS = 3
 GEMMA_BACKOFF_SECONDS = (1.0, 2.0)
 
+CREDITS_EXHAUSTED = (
+    "Your Sarvam API credits are exhausted. "
+    "Add credits at https://indus.sarvam.ai and try again."
+)
+
+
+def is_out_of_credits(error) -> bool:
+    """HTTP 402 means the account is out of credits; retrying won't help.
+
+    Works for SDK errors (ApiError) and realtime `RealtimeError` messages,
+    which both carry a `status_code`.
+    """
+    return getattr(error, "status_code", None) == 402
+
 SOURCE_LANGUAGES: dict[str, str] = {
     "auto": "Auto detect",
     "as-IN": "Assamese",

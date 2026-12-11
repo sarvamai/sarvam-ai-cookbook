@@ -1,11 +1,11 @@
 import os
 import re
 import tempfile
-import json
 
 from dotenv import load_dotenv
 from flask import Flask, render_template, request, jsonify
 from sarvamai import SarvamAI
+from sarvamai.core.api_error import ApiError
 
 load_dotenv()
 
@@ -25,34 +25,16 @@ if not SARVAM_API_KEY:
 client = SarvamAI(
     api_subscription_key=SARVAM_API_KEY
 )
-INSUFFICIENT_CREDITS_MESSAGE = "Sarvam API credits exhausted. Your Sarvam AI account does not have sufficient API credits to complete this request. Please check your account balance and add credits through the Sarvam AI Dashboard."
+
+CREDITS_EXHAUSTED = (
+    "Your Sarvam API credits are exhausted. "
+    "Add credits at https://indus.sarvam.ai and try again."
+)
 
 
-class InsufficientCreditsError(Exception):
-    pass
-
-
-def _is_insufficient_quota_response(response):
-    response_object = getattr(response, "response", response)
-    if getattr(response, "status_code", None) == 402 or getattr(response_object, "status_code", None) == 402:
-        return True
-    try:
-        payload = response_object if isinstance(response_object, dict) else response_object.json()
-    except (AttributeError, ValueError):
-        payload = getattr(response, "body", getattr(response_object, "body", None))
-        if isinstance(payload, (str, bytes, bytearray)):
-            try:
-                payload = json.loads(payload)
-            except (TypeError, ValueError):
-                return False
-    if not isinstance(payload, dict):
-        return False
-    error = payload.get("error")
-    codes = [payload.get("code"), payload.get("error_code")]
-    codes.extend((getattr(response, "code", None), getattr(response, "type", None), getattr(response, "error_code", None)))
-    if isinstance(error, dict):
-        codes.extend((error.get("code"), error.get("type")))
-    return "insufficient_quota_error" in codes
+def is_out_of_credits(error: Exception) -> bool:
+    """HTTP 402 means the account is out of credits; retrying won't help."""
+    return isinstance(error, ApiError) and error.status_code == 402
 
 
 # =============================
@@ -122,16 +104,11 @@ def speech_to_text():
 
         try:
             with open(tmp_path, "rb") as f:
-                try:
-                    response = client.speech_to_text.transcribe(
-                        file=f,
-                        model="saaras:v3",
-                        mode="transcribe"
-                    )
-                except Exception as error:
-                    if _is_insufficient_quota_response(error):
-                        raise InsufficientCreditsError(INSUFFICIENT_CREDITS_MESSAGE) from None
-                    raise
+                response = client.speech_to_text.transcribe(
+                    file=f,
+                    model="saaras:v3",
+                    mode="transcribe"
+                )
         finally:
             os.remove(tmp_path)
 
@@ -139,9 +116,10 @@ def speech_to_text():
             "text": response.transcript
         })
 
-    except InsufficientCreditsError as e:
-        return jsonify({"error": str(e)}), 402
     except Exception as e:
+
+        if is_out_of_credits(e):
+            return jsonify({"error": CREDITS_EXHAUSTED}), 402
 
         return jsonify({
             "error": str(e)
@@ -183,27 +161,22 @@ If user asks theory, convert to practical {language} code example.
 Output code only.
 """
 
-        try:
-            response = client.chat.completions(
-                model="sarvam-105b",
-                messages=[
-                    {
-                        "role": "system",
-                        "content": system_prompt
-                    },
-                    {
-                        "role": "user",
-                        "content": prompt
-                    }
-                ],
-                temperature=0.1,
-                max_tokens=2000,
-                top_p=0.9
-            )
-        except Exception as error:
-            if _is_insufficient_quota_response(error):
-                raise InsufficientCreditsError(INSUFFICIENT_CREDITS_MESSAGE) from None
-            raise
+        response = client.chat.completions(
+            model="sarvam-105b",
+            messages=[
+                {
+                    "role": "system",
+                    "content": system_prompt
+                },
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ],
+            temperature=0.1,
+            max_tokens=2000,
+            top_p=0.9
+        )
 
         if not response.choices:
             return jsonify({
@@ -219,9 +192,10 @@ Output code only.
             "language": language
         })
 
-    except InsufficientCreditsError as e:
-        return jsonify({"error": str(e)}), 402
     except Exception as e:
+
+        if is_out_of_credits(e):
+            return jsonify({"error": CREDITS_EXHAUSTED}), 402
 
         print("Error:", e)
 
