@@ -1,11 +1,22 @@
-import ast
+"""Behaviour tests for examples/ai-graph-generator.
+
+They import the example itself, so they need its requirements
+(pip install -r examples/ai-graph-generator/requirements.txt) and are skipped
+otherwise, e.g. in CI, which installs only requirements-dev.txt. The check that
+the example never executes model output lives in
+test_ai_graph_generator_no_exec.py and always runs.
+"""
 import json
 import sys
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from pydantic import ValidationError
+
+for _module in ("pydantic", "matplotlib", "streamlit", "openai", "dotenv"):
+    pytest.importorskip(_module)
+
+from pydantic import ValidationError  # noqa: E402
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -34,19 +45,6 @@ def _spec(chart_type="bar", **updates):
         data["labels"] = [1, 2, 3]
     data.update(updates)
     return data
-
-
-def test_ast_contains_no_dynamic_execution_calls():
-    forbidden_calls = {"exec", "eval", "compile", "__import__"}
-    for path in (GENERATOR_DIR / "chart.py", GENERATOR_DIR / "chart_spec.py"):
-        tree = ast.parse(path.read_text(encoding="utf-8"))
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.Call):
-                continue
-            function_name = node.func.id if isinstance(node.func, ast.Name) else None
-            if isinstance(node.func, ast.Attribute):
-                function_name = node.func.attr
-            assert function_name not in forbidden_calls, f"{path.name} calls {function_name}"
 
 
 @pytest.mark.parametrize(
@@ -107,6 +105,14 @@ def test_pie_requires_one_nonnegative_positive_sum_series():
 def test_scatter_requires_numeric_x_labels():
     with pytest.raises(ValidationError, match="numeric"):
         ChartSpec.model_validate(_spec(chart_type="scatter", labels=["one", "two", "three"]))
+
+
+def test_scatter_accepts_quoted_numbers_but_not_other_text():
+    spec = ChartSpec.model_validate(_spec(chart_type="scatter", labels=["150", "160.5", "170"]))
+    assert spec.labels == [150.0, 160.5, 170.0]
+    for bad in (["150", "nan", "170"], ["150", "1e400", "170"], ["150", "abc", "170"]):
+        with pytest.raises(ValidationError, match="numeric"):
+            ChartSpec.model_validate(_spec(chart_type="scatter", labels=bad))
 
 
 def test_visualization_agent_rejects_malicious_model_output(monkeypatch):

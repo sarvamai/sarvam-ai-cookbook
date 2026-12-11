@@ -103,7 +103,9 @@ class VisualizationAgent:
         try:
             response = self.client.chat.completions.create(
                 model="sarvam-105b",
-                max_tokens=2000,
+                # sarvam-105b reasons before it answers; with a smaller budget it
+                # can run out of tokens and return an empty reply.
+                max_tokens=4000,
                 messages=[
                     {"role": "system", "content": system_message},
                     {"role": "user", "content": user_request}
@@ -115,6 +117,11 @@ class VisualizationAgent:
             self.last_generated_spec = spec.model_dump_json(indent=2)
             return render_chart(spec)
 
+        except ValueError as e:
+            # The reply wasn't a valid chart spec (not JSON, or it failed
+            # validation). main() shows a friendly "try again" message.
+            print(f"Rejected chart specification: {e}")
+            return None
         except Exception as e:
             st.error(f"Error in visualization generation: {str(e)}")
             return None

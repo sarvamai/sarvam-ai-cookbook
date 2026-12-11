@@ -46,6 +46,18 @@ class SeriesSpec(BaseModel):
         return color
 
 
+def _number_or_text(label):
+    """Turn a quoted number like "150" into 150.0; leave anything else as is."""
+    if isinstance(label, str):
+        try:
+            number = float(label)
+        except ValueError:
+            return label
+        if math.isfinite(number):
+            return number
+    return label
+
+
 class ChartSpec(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -70,6 +82,9 @@ class ChartSpec(BaseModel):
                 if not is_finite:
                     raise ValueError("Labels must contain finite numbers")
 
+        if self.chart_type == "scatter":
+            # The model sometimes quotes x values ("150"); accept real numbers.
+            self.labels = [_number_or_text(label) for label in self.labels]
         if self.chart_type == "scatter" and any(
             isinstance(label, bool) or not isinstance(label, (int, float))
             for label in self.labels
