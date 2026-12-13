@@ -26,6 +26,12 @@ def get_chat_response(api_key, messages):
     response = requests.post(
         "https://api.sarvam.ai/v1/chat/completions", headers=headers, json=data
     )
+    # HTTP 402 means your account is out of credits; retrying won't help.
+    if response.status_code == 402:
+        raise SystemExit(
+            "Your Sarvam API credits are exhausted. "
+            "Add credits at https://indus.sarvam.ai and try again."
+        )
     response.raise_for_status()  # This will raise an error if the request fails.
     # This extracts the bot's message from the JSON response.
     return response.json()["choices"][0]["message"]["content"]

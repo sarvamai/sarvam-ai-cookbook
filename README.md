@@ -2,7 +2,7 @@
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
-Example code, guides, and end-to-end projects for building with the [Sarvam AI API](https://docs.sarvam.ai): chat completions, speech to text, text to speech, translation, transliteration, language identification, and document intelligence, all with first-class support for Indian languages.
+Example code, guides, and end-to-end projects for building with the [Sarvam AI API](https://docs.sarvam.ai): chat completions, speech to text, text to speech, instant voice cloning, translation, transliteration, language identification, and document intelligence, all with first-class support for Indian languages.
 
 ## Contents
 
@@ -11,6 +11,7 @@ Example code, guides, and end-to-end projects for building with the [Sarvam AI A
 - [API tutorials](#api-tutorials)
 - [Example projects](#example-projects)
 - [Integrations](#integrations)
+- [Articles](#articles)
 - [Contributing](#contributing)
 - [Resources](#resources)
 - [License](#license)
@@ -37,9 +38,10 @@ Most notebooks and scripts are written in Python 3.9+, but the underlying API ca
 
 | Folder | Contents |
 |---|---|
-| [`getting-started/`](getting-started/) | Focused, single-API tutorial notebooks: chat, speech to text, text to speech, translation, transliteration, language identification, document intelligence |
+| [`getting-started/`](getting-started/) | Focused, single-API tutorial notebooks: chat, speech to text, text to speech, instant voice cloning, translation, transliteration, language identification, document intelligence |
 | [`examples/`](examples/) | Complete example projects and apps built on top of the Sarvam AI API |
 | [`integrations/`](integrations/) | Guides for using Sarvam AI with third-party frameworks and platforms |
+| [`articles/`](articles/) | Long-form guides with measurements and design trade-offs |
 | [`scripts/`](scripts/) | CI validation tooling and the Sarvam model allowlist (`sarvam_api_rules.json`) |
 | [`tests/`](tests/) | Unit tests for the validation scripts |
 
@@ -53,6 +55,7 @@ Most notebooks and scripts are written in Python 3.9+, but the underlying API ca
 | Speech to text translation | [STT_Translate_API_Tutorial.ipynb](getting-started/stt-translate/STT_Translate_API_Tutorial.ipynb) | Translating spoken audio directly into English text |
 | Speech to text translation, batch | [stt-translate-batch-api/](getting-started/stt-translate/stt-translate-batch-api/) | Translating audio files at scale |
 | Text to speech | [TTS_Tutorial.ipynb](getting-started/tts/TTS_Tutorial.ipynb) | Converting text into natural-sounding speech |
+| Instant voice cloning | [Instant_Voice_Cloning.ipynb](getting-started/voice-cloning/Instant_Voice_Cloning.ipynb) | Creating a saved cloned voice, then generating and streaming speech with that voice ID |
 | Translation | [translate/](getting-started/translate/) | Translating text with Mayura and Sarvam-Translate, including streaming |
 | Transliteration | [Transliterate_API_Tutorial.ipynb](getting-started/transliterate/Transliterate_API_Tutorial.ipynb) | Converting text between scripts while preserving pronunciation |
 | Language identification | [Language_Identification.ipynb](<getting-started/language identification/Language_Identification.ipynb>) | Detecting the language and script of input text |
@@ -69,8 +72,10 @@ Most notebooks and scripts are written in Python 3.9+, but the underlying API ca
 | [Government Scheme Summarizer](examples/govt_scheme_summarizer/) | Summarizes Indian government welfare schemes and translates the summary into 10 languages |
 | [Indic Soundbox AI](<examples/Indic Soundbox AI/>) | Voice agent for merchant soundboxes that reports sales insights in the merchant's language |
 | [Live Video Transcription](examples/Live_Video_Transcription/) | Real-time transcription and translation of video audio over WebSocket |
+| [LiveKit Voice Agent](examples/LiveKit_Voice_Agent/) | Hinglish EMI reminder agent on LiveKit with Saaras v4 realtime, Sarvam 105B-Conversations and Bulbul v4 Flash, with a latency benchmark |
 | [Multilingual Chatbot](examples/Multilingual_Chatbot/) | Chatbot with context preservation and translation fallback across English and Indian languages |
 | [Multilingual Feedback Analyzer](examples/Multilingual_Customer_Feedback_Analyzer/) | Detects language, translates, and analyzes sentiment in customer feedback |
+| [Realtime Speech Dubbing](examples/Realtime_Speech_Dubbing/) | Continuous native Gradio app that transcribes, translates, and plays complete cloned-voice dubs in capture order |
 | [QuickStart Chatbot](examples/QuickStart_Chatbot/) | Minimal single-turn chatbot built on the Chat Completions API |
 | [Realtime Speech Captioning](examples/Realtime_Speech_Captioning/) | Live captions from streaming speech to text over WebSocket |
 | [Regional Code Helper](examples/Regional_Code_Helper/) | Coding assistant that explains and debugs code in Indian languages |
@@ -92,6 +97,12 @@ Most notebooks and scripts are written in Python 3.9+, but the underlying API ca
 | [n8n](integrations/n8n_workflow_automation.ipynb) | No-code workflows for speech to text, text to speech, and chat completions |
 | [Vercel AI SDK](integrations/vercel_ai_sdk_integration.ipynb) | Using Sarvam models through the Vercel AI SDK's standard functions |
 | [OpenLIT](integrations/openlit_monitoring.ipynb) | OpenTelemetry-native monitoring for Sarvam AI API calls |
+
+## Articles
+
+| Article | Description |
+|---|---|
+| [How to build voice agents with LiveKit and Sarvam APIs](articles/build_voice_agents_with_livekit_and_sarvam.md) | Build a Hinglish EMI-reminder voice agent, see where latency comes from, and cut the wait after the caller stops talking from 1.79 s to 1.04 s |
 
 ## Contributing
 

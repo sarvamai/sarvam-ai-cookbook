@@ -1,6 +1,18 @@
-﻿import { inngest } from '../lib/inngest';
+﻿import { NonRetriableError } from 'inngest';
+import { inngest } from '../lib/inngest';
 import { updateJobStatus } from '../lib/job-store';
 import { uploadBase64AudioWithCleanup, fetchAudioDataUrl } from '../lib/upload-audio';
+
+const CREDITS_EXHAUSTED =
+    'Your Sarvam API credits are exhausted. Add credits at https://indus.sarvam.ai and try again.';
+
+// HTTP 402 means the account is out of credits. Retrying won't help, so fail the
+// job right away (NonRetriableError) with a message the UI can show.
+function throwIfOutOfCredits(response: Response): void {
+    if (response.status === 402) {
+        throw new NonRetriableError(CREDITS_EXHAUSTED);
+    }
+}
 
 interface ScriptSegment {
     speaker: 'host' | 'guest';
@@ -67,6 +79,7 @@ async function callSarvamChat(messages: Array<{ role: string, content: string }>
             },
             body: JSON.stringify(requestBody),
         });
+        throwIfOutOfCredits(response);
 
         if (response.status === 429) {
             const maxRetries = 3;
@@ -200,6 +213,7 @@ Provide only the summary without any additional formatting or explanations.`;
 
         return summary.trim();
     } catch (error) {
+        if (error instanceof NonRetriableError) throw error;
         console.error(`Error summarizing chunk ${chunkIndex + 1}:`, error);
         throw new Error(`Failed to summarize chunk ${chunkIndex + 1}: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
@@ -325,6 +339,7 @@ Format:
 
         return script;
     } catch (error) {
+        if (error instanceof NonRetriableError) throw error;
         console.error('Error generating script:', error);
         throw new Error(`Failed to generate podcast script: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
@@ -357,6 +372,7 @@ async function textToSpeech(text: string, language: string, speaker: 'host' | 'g
                 model: 'bulbul:v3'
             }),
         });
+        throwIfOutOfCredits(response);
 
         if (response.status === 429) {
             const maxRetries = 3;
@@ -471,6 +487,7 @@ export const generatePodcastFunction = inngest.createFunction(
                                 chunkIndex: i + 1
                             };
                         } catch (error) {
+                            if (error instanceof NonRetriableError) throw error; // out of credits
                             console.error(`Failed to summarize chunk ${i + 1}, using original chunk (truncated)`);
                             // Fallback: use truncated original chunk
                             const truncated = chunks[i].substring(0, 2000) + '...';
@@ -546,6 +563,7 @@ ${summaries.join('\n\n')}`;
                             success: true,
                         };
                     } catch (error) {
+                        if (error instanceof NonRetriableError) throw error; // out of credits
                         console.error(`Error generating audio for segment ${i + 1}:`, error);
                         // Don't rethrow, just mark as failed so the whole job doesn't fail.
                         // Inngest will still retry this step on its own if it's a network error.
