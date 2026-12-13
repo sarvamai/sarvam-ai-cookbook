@@ -32,7 +32,7 @@ async def read_root(request: Request):
 class UserAnswers(BaseModel):
     answers: list[str] = Field(..., min_length=10, max_length=10)
 
-@app.post("/generate-song")
+@app.post("/generate-song", timeout=30)
 async def generate_song(data: UserAnswers):
     if not SARVAM_API_KEY:
         raise HTTPException(
@@ -85,7 +85,7 @@ async def generate_song(data: UserAnswers):
                 # internal thinking (otherwise content can come back empty).
                 "reasoning_effort": "low"
             },
-        )
+         timeout=30)
         # HTTP 402 means the account is out of credits; retrying won't help.
         if response.status_code == 402:
             raise HTTPException(

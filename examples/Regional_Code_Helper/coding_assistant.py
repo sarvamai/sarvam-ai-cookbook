@@ -34,7 +34,7 @@ class CodingAssistant:
                 SARVAM_API_URL,
                 headers=self.headers,
                 json=payload
-            )
+            , timeout=30)
 
             # HTTP 402 means the account is out of credits; retrying won't help.
             # st.stop() ends this run and is not caught by `except Exception`.
