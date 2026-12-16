@@ -81,13 +81,19 @@ class TestAllowlistValidation:
         )
         assert any(i.check == "unknown-model" for i in issues)
 
-    def test_or_in_language_code_allowed(self) -> None:
-        issues = scan_added_lines_for_allowlist(
+    def test_od_in_allowed_and_or_in_flagged(self) -> None:
+        od_issues = scan_added_lines_for_allowlist(
+            Path("examples/new-recipe/app.py"),
+            [(8, '"target_language_code": "od-IN"')],
+            strict=True,
+        )
+        assert not any(i.check == "language-code" for i in od_issues)
+        or_issues = scan_added_lines_for_allowlist(
             Path("examples/new-recipe/app.py"),
             [(8, '"target_language_code": "or-IN"')],
             strict=True,
         )
-        assert not any(i.check == "language-code" for i in issues)
+        assert any(i.check == "language-code" for i in or_issues)
     def test_canonical_rules_have_required_keys(self) -> None:
         rules = canonical_rules()
         assert rules["schema_version"] == 1
