@@ -48,6 +48,6 @@
     "tailwindcss": "^4",
     "tw-animate-css": "^1.3.3",
     "typescript": "^5",
-    "vitest": "^3.2.7"
+    "vitest": "^4.1.11"
   }
 }
