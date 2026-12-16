@@ -1,6 +1,6 @@
 Flask==2.3.3
 Flask-SocketIO==5.3.6
-python-socketio==5.9.0
+python-socketio==5.16.2
 python-engineio==4.7.1
 simple-websocket==1.0.0
 sarvamai>=0.1.28
