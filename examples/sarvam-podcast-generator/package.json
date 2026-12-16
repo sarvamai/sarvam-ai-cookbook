@@ -27,7 +27,7 @@
     "clsx": "^2.1.1",
     "inngest": "^3.39.1",
     "lucide-react": "^0.511.0",
-    "next": "15.5.31",
+    "next": "16.5.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-dropzone": "^14.2.3",
