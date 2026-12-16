@@ -32,7 +32,7 @@ async def read_root(request: Request):
 class UserAnswers(BaseModel):
     answers: list[str] = Field(..., min_length=10, max_length=10)
 
-@app.post("/generate-song", timeout=30)
+@app.post("/generate-song")
 async def generate_song(data: UserAnswers):
     if not SARVAM_API_KEY:
         raise HTTPException(
