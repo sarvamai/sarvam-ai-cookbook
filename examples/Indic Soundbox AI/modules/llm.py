@@ -3,6 +3,8 @@ import os
 from pathlib import Path
 from dotenv import load_dotenv
 
+from modules.credits import raise_if_out_of_credits
+
 load_dotenv()
 
 SARVAM_API_KEY = os.getenv("SARVAM_API_KEY")
@@ -123,6 +125,7 @@ WhatsApp और Facebook पर अपनी दुकान की जानक
     }
 
     response = requests.post('https://api.sarvam.ai/v1/chat/completions', json=payload, headers=headers)
+    raise_if_out_of_credits(response)
 
     if not response.ok:
         raise Exception(f"Chat API request failed with status {response.status_code}: {response.text}")

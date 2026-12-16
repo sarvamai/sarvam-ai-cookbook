@@ -2,6 +2,7 @@ from flask import Flask, render_template, request
 from flask_socketio import SocketIO, emit
 import asyncio
 from sarvamai import AsyncSarvamAI
+from sarvamai.core.api_error import ApiError
 import logging
 import threading
 import config
@@ -16,6 +17,10 @@ socketio = SocketIO(app, cors_allowed_origins=config.CORS_ALLOWED_ORIGINS)
 
 # Sarvam AI client
 SARVAM_API_KEY = config.SARVAM_API_KEY
+CREDITS_EXHAUSTED = (
+    "Your Sarvam API credits are exhausted. "
+    "Add credits at https://indus.sarvam.ai and try again."
+)
 
 
 def _extract_text(resp):
@@ -80,12 +85,12 @@ class StreamingSession:
             # Unregister so the client can retry with a fresh start_stream,
             # and let the browser know why nothing is coming through.
             streaming_sessions.pop((self.sid, self.mode), None)
+            message = f"Failed to start {self.mode} stream: {e}"
+            # HTTP 402 means the account is out of credits; retrying won't help.
+            if isinstance(e, ApiError) and e.status_code == 402:
+                message = CREDITS_EXHAUSTED
             with app.app_context():
-                socketio.emit(
-                    "error",
-                    {"message": f"Failed to start {self.mode} stream: {e}"},
-                    to=self.sid,
-                )
+                socketio.emit("error", {"message": message}, to=self.sid)
         finally:
             self.loop.close()
 
