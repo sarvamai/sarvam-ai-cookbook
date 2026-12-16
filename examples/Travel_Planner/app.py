@@ -1,6 +1,6 @@
 import streamlit as st
 import pandas as pd
-from sarvam_utils import generate_itinerary
+from sarvam_utils import InsufficientCreditsError, generate_itinerary
 
 # Language names used in the generation prompt (the model produces well-structured
 # markdown directly in these languages, which avoids translating markdown).
@@ -96,24 +96,28 @@ if st.session_state.get('trip'):
 
     if lang not in cache:
         with st.spinner("Creating your personalized itinerary..."):
-            itinerary_response = generate_itinerary(
-                destination=trip['destination'],
-                duration=trip['duration'],
-                interests=trip['interests'],
-                budget=trip['budget'],
-                language=LANG_NAMES.get(lang, 'English')
-            )
-            itinerary = itinerary_response.get('choices', [{}])[0].get('message', {}).get('content', '')
+            try:
+                itinerary_response = generate_itinerary(
+                    destination=trip['destination'],
+                    duration=trip['duration'],
+                    interests=trip['interests'],
+                    budget=trip['budget'],
+                    language=LANG_NAMES.get(lang, 'English')
+                )
+                itinerary = itinerary_response.get('choices', [{}])[0].get('message', {}).get('content', '')
 
-            tips_response = generate_itinerary(
-                destination=trip['destination'],
-                duration=1,
-                interests=["Practical Tips"],
-                budget=trip['budget'],
-                language=LANG_NAMES.get(lang, 'English')
-            )
-            tips = tips_response.get('choices', [{}])[0].get('message', {}).get('content', '')
-            cache[lang] = {'itinerary': itinerary, 'tips': tips}
+                tips_response = generate_itinerary(
+                    destination=trip['destination'],
+                    duration=1,
+                    interests=["Practical Tips"],
+                    budget=trip['budget'],
+                    language=LANG_NAMES.get(lang, 'English')
+                )
+                tips = tips_response.get('choices', [{}])[0].get('message', {}).get('content', '')
+                cache[lang] = {'itinerary': itinerary, 'tips': tips}
+            except InsufficientCreditsError as error:
+                st.error(str(error))
+                st.stop()
 
     result = cache[lang]
     st.markdown(f"### Your Personalized Itinerary for {trip['destination']}")

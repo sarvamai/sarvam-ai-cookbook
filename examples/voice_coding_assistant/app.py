@@ -5,6 +5,7 @@ import tempfile
 from dotenv import load_dotenv
 from flask import Flask, render_template, request, jsonify
 from sarvamai import SarvamAI
+from sarvamai.core.api_error import ApiError
 
 load_dotenv()
 
@@ -24,6 +25,16 @@ if not SARVAM_API_KEY:
 client = SarvamAI(
     api_subscription_key=SARVAM_API_KEY
 )
+
+CREDITS_EXHAUSTED = (
+    "Your Sarvam API credits are exhausted. "
+    "Add credits at https://indus.sarvam.ai and try again."
+)
+
+
+def is_out_of_credits(error: Exception) -> bool:
+    """HTTP 402 means the account is out of credits; retrying won't help."""
+    return isinstance(error, ApiError) and error.status_code == 402
 
 
 # =============================
@@ -107,6 +118,9 @@ def speech_to_text():
 
     except Exception as e:
 
+        if is_out_of_credits(e):
+            return jsonify({"error": CREDITS_EXHAUSTED}), 402
+
         return jsonify({
             "error": str(e)
         }), 500
@@ -179,6 +193,9 @@ Output code only.
         })
 
     except Exception as e:
+
+        if is_out_of_credits(e):
+            return jsonify({"error": CREDITS_EXHAUSTED}), 402
 
         print("Error:", e)
 

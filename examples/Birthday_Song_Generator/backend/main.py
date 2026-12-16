@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 import requests
 from dotenv import load_dotenv
 import os
+from pathlib import Path
 
 # Load .env file
 load_dotenv()
@@ -13,7 +14,8 @@ SARVAM_API_KEY = os.getenv("SARVAM_API_KEY")
 
 app = FastAPI()
 
-templates = Jinja2Templates(directory="templates")
+BASE_DIR = Path(__file__).resolve().parent
+templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 # Enable CORS
 app.add_middleware(
@@ -86,6 +88,13 @@ async def generate_song(data: UserAnswers):
                 "reasoning_effort": "low"
             },
         )
+        # HTTP 402 means the account is out of credits; retrying won't help.
+        if response.status_code == 402:
+            raise HTTPException(
+                status_code=402,
+                detail="Your Sarvam API credits are exhausted. "
+                "Add credits at https://indus.sarvam.ai and try again.",
+            )
         response.raise_for_status()
     except requests.exceptions.RequestException as exc:
         raise HTTPException(
