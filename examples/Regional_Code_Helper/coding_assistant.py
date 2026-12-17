@@ -8,6 +8,11 @@ from config import (
     SYSTEM_PROMPTS
 )
 
+CREDITS_EXHAUSTED = (
+    "Your Sarvam API credits are exhausted. "
+    "Add credits at https://indus.sarvam.ai and try again."
+)
+
 class CodingAssistant:
     def __init__(self):
         self.headers = {
@@ -28,9 +33,16 @@ class CodingAssistant:
             response = requests.post(
                 SARVAM_API_URL,
                 headers=self.headers,
-                json=payload
+                json=payload,
+                timeout=(10, 120),
             )
-            
+
+            # HTTP 402 means the account is out of credits; retrying won't help.
+            # st.stop() ends this run and is not caught by `except Exception`.
+            if response.status_code == 402:
+                st.error(CREDITS_EXHAUSTED)
+                st.stop()
+
             if response.status_code == 200:
                 return response.json()["choices"][0]["message"]["content"]
             else:

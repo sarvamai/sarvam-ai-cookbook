@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "test": "vitest run",
     "inngest": "npx inngest-cli@1.8.0 dev"
   },
   "dependencies": {
@@ -21,20 +22,20 @@
     "@radix-ui/react-tabs": "^1.1.12",
     "@types/uuid": "^10.0.0",
     "@uploadthing/react": "^7.3.1",
+    "@upstash/redis": "^1.41.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "inngest": "^3.39.1",
     "lucide-react": "^0.511.0",
-    "next": "15.3.3",
+    "next": "15.5.31",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-dropzone": "^14.2.3",
     "react-icons": "^5.5.0",
-    "redis": "^5.5.6",
     "tailwind-merge": "^2.6.0",
     "uploadthing": "^7.7.2",
     "uuid": "^11.1.0",
-    "zod": "^3.25.46"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
@@ -46,6 +47,7 @@
     "eslint-config-next": "15.3.3",
     "tailwindcss": "^4",
     "tw-animate-css": "^1.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   }
 }

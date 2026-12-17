@@ -19,8 +19,22 @@ SUPPORTED_LANGUAGES = {
     'mr-IN': 'Marathi',
     'gu-IN': 'Gujarati'
 }
+CREDITS_EXHAUSTED = (
+    "Your Sarvam API credits are exhausted. "
+    "Add credits at https://indus.sarvam.ai and try again."
+)
 
 # --- Backend AI Functions ---
+
+def stop_if_out_of_credits(response: requests.Response) -> None:
+    """HTTP 402 means the account is out of credits; retrying won't help.
+
+    st.stop() ends this run and is not caught by the app's `except Exception`.
+    """
+    if response.status_code == 402:
+        st.error(CREDITS_EXHAUSTED)
+        st.stop()
+
 def generate_english_presentation(topic: str, api_key: str, slide_count: int) -> list:
     """Generates presentation content (titles and bullet points) in English using the Chat API."""
     headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
@@ -29,7 +43,8 @@ def generate_english_presentation(topic: str, api_key: str, slide_count: int) ->
     Return a single JSON array of objects. Each object must have "title" and "content" (a string with 3-4 bullet points, separated by newlines).
     """
     payload = {"model": "sarvam-105b", "max_tokens": 4000, "messages": [{"role": "user", "content": prompt}]}
-    response = requests.post(CHAT_API_URL, headers=headers, json=payload)
+    response = requests.post(CHAT_API_URL, headers=headers, json=payload, timeout=(10, 120))
+    stop_if_out_of_credits(response)
     response.raise_for_status()
     response_text = response.json()["choices"][0]["message"]["content"]
     if not response_text:
@@ -43,7 +58,8 @@ def translate_content(text: str, target_lang: str, api_key: str) -> str:
         return text
     headers = {"api-subscription-key": api_key, "Content-Type": "application/json"}
     payload = {"input": text, "source_language_code": "en-IN", "target_language_code": target_lang}
-    response = requests.post(TRANSLATE_API_URL, headers=headers, json=payload)
+    response = requests.post(TRANSLATE_API_URL, headers=headers, json=payload, timeout=30)
+    stop_if_out_of_credits(response)
     response.raise_for_status()
     return response.json()["translated_text"]
 
