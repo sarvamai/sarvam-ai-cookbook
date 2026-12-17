@@ -43,8 +43,9 @@ def detect_language(text):
     response = requests.post(
         "https://api.sarvam.ai/text-lid",
         headers=headers,
-        json={"input": text}
-    , timeout=30)
+        json={"input": text},
+        timeout=30,
+    )
     _raise_if_out_of_credits(response)
     return response.json()
 
@@ -101,8 +102,9 @@ def translate_text(text, target_language, mode="formal"):
                 "mode": mode,
                 "output_script": "fully-native",
                 "numerals_format": "international"
-            }
-        , timeout=30)
+            },
+            timeout=30,
+        )
         _raise_if_out_of_credits(response)
         data = response.json()
         # On any chunk failure, fall back to the original text for that chunk.
@@ -123,8 +125,9 @@ def transliterate_text(text, source_language_code, target_language_code):
             "input": text,
             "source_language_code": source_language_code,
             "target_language_code": target_language_code
-        }
-    , timeout=30)
+        },
+        timeout=30,
+    )
     _raise_if_out_of_credits(response)
     return response.json()
 
@@ -159,8 +162,9 @@ def generate_itinerary(destination, duration, interests, budget, language="en"):
             "model": "sarvam-105b",
             "temperature": 0.7,
             "max_tokens": 4000
-        }
-    , timeout=30)
+        },
+        timeout=(10, 120),
+    )
     _raise_if_out_of_credits(response)
 
     return response.json() 

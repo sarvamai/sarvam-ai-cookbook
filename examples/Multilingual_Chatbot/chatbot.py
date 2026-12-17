@@ -100,7 +100,8 @@ class MultilingualChatbot:
                     "target_language_code": target_language_code,
                     "model": "mayura:v1",
                 },
-             timeout=30)
+                timeout=30,
+            )
             raise_if_out_of_credits(response)
             response.raise_for_status()
             return response.json()["translated_text"]
@@ -132,7 +133,8 @@ class MultilingualChatbot:
                 self.base_url,
                 headers=self.headers,
                 json={"model": "sarvam-105b", "max_tokens": 2000, "messages": messages, "temperature": 0.7},
-             timeout=30)
+                timeout=(10, 120),
+            )
             raise_if_out_of_credits(response)
             response.raise_for_status()
 

@@ -85,7 +85,8 @@ async def generate_song(data: UserAnswers):
                 # internal thinking (otherwise content can come back empty).
                 "reasoning_effort": "low"
             },
-         timeout=30)
+            timeout=(10, 120),
+        )
         # HTTP 402 means the account is out of credits; retrying won't help.
         if response.status_code == 402:
             raise HTTPException(

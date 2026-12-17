@@ -44,7 +44,7 @@ def generate_english_presentation(topic: str, api_key: str, slide_count: int) ->
     Return a single JSON array of objects. Each object must have "title" and "content" (a string with 3-4 bullet points, separated by newlines).
     """
     payload = {"model": "sarvam-105b", "max_tokens": 4000, "messages": [{"role": "user", "content": prompt}]}
-    response = requests.post(CHAT_API_URL, headers=headers, json=payload, timeout=30)
+    response = requests.post(CHAT_API_URL, headers=headers, json=payload, timeout=(10, 120))
     stop_if_out_of_credits(response)
     response.raise_for_status()
     response_text = response.json()["choices"][0]["message"]["content"]

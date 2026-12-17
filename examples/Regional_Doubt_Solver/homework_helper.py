@@ -57,7 +57,7 @@ def get_explanation(question: str, language_code: str, grade_level: int, api_key
         "temperature": 0.7
     }
     
-    response = requests.post(CHAT_API_URL, headers=headers, json=payload, timeout=30)
+    response = requests.post(CHAT_API_URL, headers=headers, json=payload, timeout=(10, 120))
     raise_if_out_of_credits(response)
     response.raise_for_status()
     return response.json()

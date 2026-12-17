@@ -34,8 +34,9 @@ class FeedbackAnalyzer:
         response = requests.post(
             url,
             headers=headers,
-            json={"input": text}
-        , timeout=30)
+            json={"input": text},
+            timeout=30,
+        )
         raise_if_out_of_credits(response)
         response.raise_for_status()
         return response.json()
@@ -62,8 +63,9 @@ class FeedbackAnalyzer:
         response = requests.post(
             url,
             headers=headers,
-            json=payload
-        , timeout=30)
+            json=payload,
+            timeout=30,
+        )
         raise_if_out_of_credits(response)
 
         if response.status_code != 200:
@@ -104,7 +106,7 @@ class FeedbackAnalyzer:
             ],
         }
 
-        response = requests.post(url, headers=headers, json=payload, timeout=30)
+        response = requests.post(url, headers=headers, json=payload, timeout=(10, 120))
         raise_if_out_of_credits(response)
         if response.status_code != 200:
             print(f"Error response: {response.text}")
