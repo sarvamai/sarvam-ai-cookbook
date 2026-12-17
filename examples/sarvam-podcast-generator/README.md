@@ -13,7 +13,7 @@ A powerful AI-driven document analysis and podcast generation tool built with Ne
 - 🎧 **Interactive Audio Player**: Built-in audio player with transcript display and segment navigation
 - 📱 **Modern Responsive UI**: Built with Next.js 15, React 19, and Tailwind CSS 4
 - 💾 **Smart File Management**: Automatic audio file storage and cleanup with UploadThing
-- ⬇️ **Download Support**: Download generated audio files for offline listening
+- ⬇️ **Download Support**: Download the complete podcast as one WAV file, or each segment separately
 - 🔄 **Automatic Cleanup**: Scheduled cleanup of temporary audio files
 
 ## Demo Video
@@ -114,7 +114,7 @@ https://github.com/user-attachments/assets/71574674-85bf-4b59-a40c-f2f48980b751
    - Segment navigation
    - Transcript view toggle
    - Speed controls
-6. **Download**: Download the complete audio file for offline listening
+6. **Download**: Open the **Download** tab to save the complete podcast as a single `podcast.wav`, or individual segments, for offline listening
 
 ## 🌍 Supported Languages
 
@@ -189,6 +189,7 @@ Handles cleanup of temporary audio files.
 │   ├── uploadthing.ts                   # UploadThing configuration
 │   ├── upload-audio.ts                  # Audio file upload utilities
 │   ├── cleanup-audio-files.ts           # File cleanup utilities
+│   ├── podcast-audio.ts                 # Merges segment audio for the complete download
 │   ├── poll-job-status.ts               # Client-side job polling
 │   └── utils.ts                         # General utilities
 └── public/                              # Static assets
