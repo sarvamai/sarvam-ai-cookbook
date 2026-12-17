@@ -47,3 +47,26 @@ def test_empty_response():
         assert False, "Expected ValueError"
     except ValueError as error:
         assert "empty response" in str(error)
+
+
+def test_parse_uppercase_fence_with_text_after():
+    response = 'Sure!\n```JSON\n[{"title": "Intro"}]\n```\nLet me know if you need [more] slides.'
+    assert parse_json_response(response) == [{"title": "Intro"}]
+
+
+def test_skips_brackets_in_preamble():
+    response = 'Here are [5] slides {as requested}:\n[{"title": "Intro"}]'
+    assert parse_json_response(response) == [{"title": "Intro"}]
+
+
+def test_finds_slides_after_other_code_block():
+    response = '```python\nprint("hi")\n```\n```json\n[{"title": "Intro"}]\n```'
+    assert parse_json_response(response) == [{"title": "Intro"}]
+
+
+def test_non_slide_json_is_rejected():
+    try:
+        parse_json_response('{"note": 1} and [1, 2, 3]')
+        assert False, "Expected ValueError"
+    except ValueError as error:
+        assert "No valid JSON found" in str(error)
