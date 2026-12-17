@@ -124,7 +124,7 @@ WhatsApp और Facebook पर अपनी दुकान की जानक
         'stream': False
     }
 
-    response = requests.post('https://api.sarvam.ai/v1/chat/completions', json=payload, headers=headers)
+    response = requests.post('https://api.sarvam.ai/v1/chat/completions', json=payload, headers=headers, timeout=(10, 120))
     raise_if_out_of_credits(response)
 
     if not response.ok:
