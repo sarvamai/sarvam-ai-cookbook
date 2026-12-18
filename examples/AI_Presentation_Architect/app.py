@@ -1,14 +1,19 @@
 import streamlit as st
 import requests
+import base64
 import io
+from typing import Optional
 from pptx import Presentation
 from pptx.util import Inches
 from json_parser import parse_json_response
+from narration import NARRATION_SPEAKERS, TTS_MODEL, join_wav, narration_script, split_for_tts
+from slide_audio import add_audio
 
 # --- App Configuration & Constants ---
 st.set_page_config(page_title="AI Presentation Architect", layout="wide")
 CHAT_API_URL = "https://api.sarvam.ai/v1/chat/completions"
 TRANSLATE_API_URL = "https://api.sarvam.ai/translate"
+TTS_API_URL = "https://api.sarvam.ai/text-to-speech"
 SUPPORTED_LANGUAGES = {
     'en-IN': 'English',
     'hi-IN': 'Hindi',
@@ -63,8 +68,28 @@ def translate_content(text: str, target_lang: str, api_key: str) -> str:
     response.raise_for_status()
     return response.json()["translated_text"]
 
+def narrate_slide(title: str, content: str, language: str, api_key: str) -> Optional[bytes]:
+    """Reads a slide's title and bullet points aloud with the TTS API.
+
+    Returns WAV audio, or None if the slide has no text.
+    """
+    headers = {"api-subscription-key": api_key, "Content-Type": "application/json"}
+    clips = []
+    for text in split_for_tts(narration_script(title, content)):
+        payload = {
+            "text": text,
+            "language_code": language,
+            "model": TTS_MODEL,
+            "speaker": NARRATION_SPEAKERS[language],
+        }
+        response = requests.post(TTS_API_URL, headers=headers, json=payload, timeout=60)
+        stop_if_out_of_credits(response)
+        response.raise_for_status()
+        clips.append(base64.b64decode(response.json()["audios"][0]))
+    return join_wav(clips) if clips else None
+
 def create_powerpoint_presentation(slides: list, topic: str, target_lang_name: str) -> io.BytesIO:
-    """Creates a PowerPoint presentation from the slide content."""
+    """Creates a PowerPoint presentation from the slide content, with each slide's narration if it has one."""
     prs = Presentation()
     # Title Slide
     title_slide_layout = prs.slide_layouts[0]
@@ -77,6 +102,8 @@ def create_powerpoint_presentation(slides: list, topic: str, target_lang_name: s
         slide = prs.slides.add_slide(content_slide_layout)
         slide.shapes.title.text = slide_data['title']
         slide.shapes.placeholders[1].text = slide_data['content']
+        if slide_data.get('narration'):
+            add_audio(slide, slide_data['narration'])
 
     # Save presentation to a byte stream to be downloaded
     ppt_stream = io.BytesIO()
@@ -97,6 +124,11 @@ if st.session_state.stage == 'enter_details':
     topic = st.text_input("What is the topic of your presentation?")
     language = st.selectbox("Choose a language for the presentation", options=list(SUPPORTED_LANGUAGES.keys()), format_func=lambda x: SUPPORTED_LANGUAGES[x])
     slide_count = st.slider("How many slides?", 2, 10, 5)
+    narrate = st.checkbox(
+        "Narrate each slide",
+        value=True,
+        help="Sarvam's Bulbul text-to-speech reads each slide aloud. The audio is embedded in the .pptx file.",
+    )
 
     if st.button("Build My Presentation"):
         if not api_key or not topic:
@@ -116,11 +148,17 @@ if st.session_state.stage == 'enter_details':
                             'content': translate_content(s['content'], language, api_key)
                         } for s in english_slides
                     ]
+
+                    if narrate:
+                        st.info(f"Recording narration in {SUPPORTED_LANGUAGES[language]}...")
+                        for s in translated_slides:
+                            s['narration'] = narrate_slide(s['title'], s['content'], language, api_key)
                     
                     st.info("Building PowerPoint file...")
                     ppt_file_stream = create_powerpoint_presentation(translated_slides, translated_topic, SUPPORTED_LANGUAGES[language])
                     
                     st.session_state.ppt_file = ppt_file_stream
+                    st.session_state.slides = translated_slides
                     st.session_state.file_name = f"{topic.replace(' ', '_')}_{language}.pptx"
                     st.session_state.stage = 'download'
                     st.rerun()
@@ -139,6 +177,14 @@ if st.session_state.stage == 'download':
         file_name=st.session_state.file_name,
         mime="application/vnd.openxmlformats-officedocument.presentationml.presentation"
     )
+
+    narrated_slides = [s for s in st.session_state.slides if s.get('narration')]
+    if narrated_slides:
+        st.caption("Click the speaker icon in the corner of a slide to play its narration.")
+        with st.expander("Listen to the narration"):
+            for s in narrated_slides:
+                st.markdown(f"**{s['title']}**")
+                st.audio(s['narration'], format="audio/wav")
     
     if st.button("Start Over"):
         st.session_state.stage = 'enter_details'
