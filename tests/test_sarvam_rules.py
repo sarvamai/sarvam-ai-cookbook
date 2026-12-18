@@ -25,6 +25,9 @@ class TestRulesFile:
         assert "sarvam-m" in rules.deprecated_models
         assert "sarvam-30b" in rules.deprecated_models
         assert "od-IN" in rules.stt_language_codes
+        assert "od-IN" in rules.tts_language_codes
+        assert "or-IN" not in rules.stt_language_codes
+        assert "or-IN" not in rules.tts_language_codes
 
     def test_extract_models(self) -> None:
         line = 'data = {"model": "sarvam-105b", "messages": []}'
@@ -93,7 +96,11 @@ class TestAllowlistValidation:
             [(8, '"target_language_code": "or-IN"')],
             strict=True,
         )
-        assert any(i.check == "language-code" for i in or_issues)
+        assert any(
+            i.check == "language-code" and i.severity == "error" and "od-IN" in i.message
+            for i in or_issues
+        )
+
     def test_canonical_rules_have_required_keys(self) -> None:
         rules = canonical_rules()
         assert rules["schema_version"] == 1

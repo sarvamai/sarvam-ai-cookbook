@@ -77,7 +77,7 @@ def canonical_rules() -> dict:
                 "en-IN", "hi-IN", "bn-IN", "ta-IN", "te-IN", "gu-IN", "kn-IN",
                 "ml-IN", "mr-IN", "pa-IN", "od-IN",
             ],
-            "invalid": {},
+            "invalid": {"or-IN": "od-IN"},
         },
         "auth": {
             "preferred_header": "api-subscription-key",

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "synced_at": "2026-12-18T16:49:51Z",
+  "synced_at": "2026-12-18T18:26:16Z",
   "docs_url": "https://docs.sarvam.ai",
   "min_sarvamai_version": "0.1.24",
   "models": {
@@ -96,7 +96,9 @@
       "pa-IN",
       "od-IN"
     ],
-    "invalid": {}
+    "invalid": {
+      "or-IN": "od-IN"
+    }
   },
   "auth": {
     "preferred_header": "api-subscription-key",
