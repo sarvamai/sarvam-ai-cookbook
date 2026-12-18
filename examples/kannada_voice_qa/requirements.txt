@@ -1,3 +1,5 @@
-sarvamai>=0.1.24
+sarvamai>=0.1.50
 python-dotenv>=1.0.0
 pydub>=0.25.1
+# pydub needs the audioop module, which was removed from Python 3.13
+audioop-lts>=0.2.1; python_version >= "3.13"

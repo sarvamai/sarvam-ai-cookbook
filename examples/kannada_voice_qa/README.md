@@ -1,11 +1,11 @@
-# Kannada Voice Q&A (`saaras:v3` → `sarvam-105b` → `bulbul:v3`)
+# Kannada Voice Q&A (`saaras:v4` → `sarvam-105b` → `bulbul:v3`)
 
-End-to-end Kannada voice question-answering pipeline using Sarvam AI's Speech-to-Text (`saaras:v3`), LLM (`sarvam-105b`), and Text-to-Speech (`bulbul:v3`) APIs.
+End-to-end Kannada voice question-answering pipeline using Sarvam AI's Speech-to-Text (`saaras:v4`), LLM (`sarvam-105b`), and Text-to-Speech (`bulbul:v3`) APIs.
 
 ## What This Recipe Covers
 
 1. **Phone Audio Conversion (`M4A` → 16 kHz Mono `WAV`)**: Converts mobile recordings (`.m4a`) to 16 kHz, 16-bit mono WAV before sending to STT.
-2. **Kannada Speech-to-Text (`saaras:v3`)**: Transcribes spoken Kannada (`kn-IN`) audio.
+2. **Kannada Speech-to-Text (`saaras:v4`)**: Transcribes spoken Kannada (`kn-IN`) audio.
 3. **Kannada Q&A (`sarvam-105b`)**: Generates a helpful response in Kannada.
 4. **Long-Answer Chunking & Safe WAV Concatenation (`bulbul:v3`)**: Splits long Kannada responses on `।` (and sentence boundaries) to stay within TTS limits, then concatenates the returned WAV audio using Python's `wave` module (avoiding hardcoded 44-byte header slicing, since WAV headers may contain extra metadata chunks).
 
