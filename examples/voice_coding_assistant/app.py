@@ -162,7 +162,9 @@ Output code only.
                 }
             ],
             temperature=0.1,
-            max_tokens=2000,
+            # sarvam-105b thinks before it answers, and the thinking counts toward
+            # max_tokens. At 2000 a CRUD app used the whole budget on thinking.
+            max_tokens=8000,
             top_p=0.9
         )
 
@@ -172,6 +174,11 @@ Output code only.
             }), 500
 
         code = response.choices[0].message.content
+
+        if not code:
+            return jsonify({
+                "error": "The model returned no code. Try again with a smaller request."
+            }), 502
 
         code = clean_code(code)
 

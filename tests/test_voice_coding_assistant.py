@@ -51,6 +51,38 @@ def test_detect_language_ignores_names_inside_other_words(prompt):
     assert detect_language(prompt) == DEFAULT_LANGUAGE
 
 
+@pytest.mark.parametrize(
+    "prompt, language",
+    [
+        # Saaras often writes framework names with a space, as they are spoken.
+        ("Create a fast API CRUD application with POSTGRESQL", "Python"),
+        ("a Django model for a blog", "Python"),
+        ("a React component for a todo list", "JavaScript"),
+        ("a node server with express", "JavaScript"),
+        ("Write a Spring Boot REST API", "Java"),
+        # A language the prompt names wins over a framework.
+        ("a React component in TypeScript", "TypeScript"),
+        ("a REST API like FastAPI but in Go", "Go"),
+        ("Write a Go function that reverses a string", "Go"),
+        ("a http server using go", "Go"),
+    ],
+)
+def test_detect_language_from_frameworks_and_spoken_forms(prompt, language):
+    assert detect_language(prompt) == language
+
+
+@pytest.mark.parametrize(
+    "prompt, language",
+    [
+        ("add a button to go back to the previous page", DEFAULT_LANGUAGE),
+        ("a todo app with a go back button in React", "JavaScript"),
+        ("let it go: a python script that plays a song", "Python"),
+    ],
+)
+def test_detect_language_ignores_go_as_an_everyday_word(prompt, language):
+    assert detect_language(prompt) == language
+
+
 def test_detect_language_recognises_every_language_by_its_own_name():
     assert [detect_language(f"hello world in {name}") for name in LANGUAGES] == list(LANGUAGES)
 
@@ -163,6 +195,15 @@ def test_unknown_language_is_a_bad_request(example):
 
     assert response.status_code == 400
     assert "chat" not in example.calls
+
+
+def test_empty_model_reply_is_a_clear_error(example):
+    # The model can use its whole token budget on thinking and return no content.
+    example.reply = None
+    response = _generate(example, prompt="a CRUD app in python")
+
+    assert response.status_code == 502
+    assert "no code" in response.get_json()["error"]
 
 
 @pytest.mark.parametrize("tag", ["", "python", "c++", "c#"])
