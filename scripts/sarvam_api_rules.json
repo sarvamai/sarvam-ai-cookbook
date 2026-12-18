@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "synced_at": "2026-12-01T06:28:57Z",
+  "synced_at": "2026-12-18T18:26:16Z",
   "docs_url": "https://docs.sarvam.ai",
   "min_sarvamai_version": "0.1.24",
   "models": {
@@ -70,7 +70,6 @@
       "mr-IN",
       "pa-IN",
       "od-IN",
-      "or-IN",
       "as-IN",
       "ur-IN",
       "ne-IN",
@@ -95,10 +94,11 @@
       "ml-IN",
       "mr-IN",
       "pa-IN",
-      "od-IN",
-      "or-IN"
+      "od-IN"
     ],
-    "invalid": {}
+    "invalid": {
+      "or-IN": "od-IN"
+    }
   },
   "auth": {
     "preferred_header": "api-subscription-key",
