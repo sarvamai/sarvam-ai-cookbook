@@ -74,7 +74,7 @@ def canonical_rules() -> dict:
             ],
             "tts": [
                 "en-IN", "hi-IN", "bn-IN", "ta-IN", "te-IN", "gu-IN", "kn-IN",
-                "ml-IN", "mr-IN", "pa-IN", "od-IN", "or-IN",
+                "ml-IN", "mr-IN", "pa-IN", "od-IN",
             ],
             "invalid": {},
         },
