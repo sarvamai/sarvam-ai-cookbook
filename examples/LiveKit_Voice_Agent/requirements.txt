@@ -1,0 +1,2 @@
+livekit-agents[sarvam]==1.9.1
+python-dotenv

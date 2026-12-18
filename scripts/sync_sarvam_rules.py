@@ -47,16 +47,17 @@ def canonical_rules() -> dict:
                 "deprecated": ["sarvam-m", "sarvam-30b"],
             },
             "stt": {
-                # saaras:v3-realtime powers the WebSocket streaming endpoint
-                # (wss://api.sarvam.ai/speech-to-text-realtime/ws) and is currently
-                # beta-gated per docs.sarvam.ai/api-reference/beta-apis.
-                "allowed": ["saaras:v3", "saaras:v3-realtime"],
-                "recommended": ["saaras:v3"],
-                "deprecated": ["saarika:v2.5", "saarika:v2"],
+                # saaras:v3-realtime remains allowed for legacy WebSocket streaming
+                # integrations; saaras:v4 is its recommended replacement.
+                "allowed": ["saaras:v4", "saaras:v3", "saaras:v3-realtime"],
+                "recommended": ["saaras:v4"],
+                "deprecated": ["saarika:v2.5", "saarika:v2", "saaras:v3-realtime"],
             },
             "tts": {
-                "allowed": ["bulbul:v3", "bulbul:v3-beta"],
-                "recommended": ["bulbul:v3"],
+                # bulbul:v4-flash is the model the docs recommend for new work;
+                # bulbul:v3 stays allowed for its short-name speaker catalog.
+                "allowed": ["bulbul:v4-flash", "bulbul:v3", "bulbul:v3-beta"],
+                "recommended": ["bulbul:v4-flash", "bulbul:v3"],
                 "deprecated": ["bulbul:v2"],
             },
             "translate": {
@@ -148,11 +149,14 @@ def main() -> int:
         print("sarvam_api_rules.json is up to date.")
         return 0
 
-    RULES_PATH.write_text(render_rules(rules), encoding="utf-8")
-    if args.verbose or changed:
-        print(f"Wrote {RULES_PATH} (changed={changed})")
-    else:
+    # synced_at is excluded from the fingerprint. Rewriting it on an otherwise
+    # unchanged file makes the weekly job open a timestamp-only pull request.
+    if not changed:
         print(f"{RULES_PATH} already current.")
+        return 0
+
+    RULES_PATH.write_text(render_rules(rules), encoding="utf-8")
+    print(f"Wrote {RULES_PATH} (changed={changed})")
     return 0
 
 

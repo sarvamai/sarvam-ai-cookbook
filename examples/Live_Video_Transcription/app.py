@@ -2,6 +2,7 @@ from flask import Flask, render_template, request
 from flask_socketio import SocketIO, emit
 import asyncio
 from sarvamai import AsyncSarvamAI
+from sarvamai.core.api_error import ApiError
 import logging
 import threading
 import config
@@ -16,6 +17,10 @@ socketio = SocketIO(app, cors_allowed_origins=config.CORS_ALLOWED_ORIGINS)
 
 # Sarvam AI client
 SARVAM_API_KEY = config.SARVAM_API_KEY
+CREDITS_EXHAUSTED = (
+    "Your Sarvam API credits are exhausted. "
+    "Add credits at https://indus.sarvam.ai and try again."
+)
 
 
 def _extract_text(resp):
@@ -41,23 +46,33 @@ class StreamingSession:
     results to the browser as they arrive.
     """
 
+    MAX_QUEUE_SIZE = 100
+
     def __init__(self, sid, mode):
         self.sid = sid
         self.mode = mode  # "transcribe" or "translate"
         self.loop = asyncio.new_event_loop()
-        self.queue = asyncio.Queue()
+        self.queue = asyncio.Queue(maxsize=self.MAX_QUEUE_SIZE)
         self.thread = threading.Thread(target=self._run, daemon=True)
         self._stopped = False
 
     def start(self):
         self.thread.start()
 
+    def _enqueue_bounded(self, item):
+        if self.queue.full():
+            try:
+                self.queue.get_nowait()
+            except asyncio.QueueEmpty:
+                pass
+        self.queue.put_nowait(item)
+
     def send_audio(self, audio_b64):
-        if self._stopped:
+        if self._stopped or self.loop.is_closed():
             return
         # Scheduled onto the session's own loop from the Socket.IO thread.
         try:
-            asyncio.run_coroutine_threadsafe(self.queue.put(audio_b64), self.loop)
+            self.loop.call_soon_threadsafe(self._enqueue_bounded, audio_b64)
         except RuntimeError:
             self._stopped = True  # loop died (e.g. connection never opened)
 
@@ -65,8 +80,10 @@ class StreamingSession:
         if self._stopped:
             return
         self._stopped = True
+        if self.loop.is_closed():
+            return
         try:
-            asyncio.run_coroutine_threadsafe(self.queue.put(None), self.loop)
+            self.loop.call_soon_threadsafe(self._enqueue_bounded, None)
         except RuntimeError:
             pass  # loop already dead, nothing to stop
 
@@ -80,12 +97,12 @@ class StreamingSession:
             # Unregister so the client can retry with a fresh start_stream,
             # and let the browser know why nothing is coming through.
             streaming_sessions.pop((self.sid, self.mode), None)
+            message = f"Failed to start {self.mode} stream: {e}"
+            # HTTP 402 means the account is out of credits; retrying won't help.
+            if isinstance(e, ApiError) and e.status_code == 402:
+                message = CREDITS_EXHAUSTED
             with app.app_context():
-                socketio.emit(
-                    "error",
-                    {"message": f"Failed to start {self.mode} stream: {e}"},
-                    to=self.sid,
-                )
+                socketio.emit("error", {"message": message}, to=self.sid)
         finally:
             self.loop.close()
 

@@ -7,6 +7,16 @@ from typing import Dict, Any
 # Constants
 LID_API_URL = "https://api.sarvam.ai/text-lid"
 CHAT_API_URL = "https://api.sarvam.ai/v1/chat/completions"
+CREDITS_EXHAUSTED = (
+    "Your Sarvam API credits are exhausted. "
+    "Add credits at https://indus.sarvam.ai and try again."
+)
+
+
+def raise_if_out_of_credits(response: requests.Response) -> None:
+    """HTTP 402 means the account is out of credits; retrying won't help."""
+    if response.status_code == 402:
+        raise SystemExit(CREDITS_EXHAUSTED)
 
 def identify_language(text: str, api_key: str) -> Dict[str, Any]:
     """Identify the language of the input text using Sarvam's LID API."""
@@ -19,7 +29,8 @@ def identify_language(text: str, api_key: str) -> Dict[str, Any]:
         "input": text
     }
     
-    response = requests.post(LID_API_URL, headers=headers, json=payload)
+    response = requests.post(LID_API_URL, headers=headers, json=payload, timeout=30)
+    raise_if_out_of_credits(response)
     response.raise_for_status()
     return response.json()
 
@@ -46,7 +57,8 @@ def get_explanation(question: str, language_code: str, grade_level: int, api_key
         "temperature": 0.7
     }
     
-    response = requests.post(CHAT_API_URL, headers=headers, json=payload)
+    response = requests.post(CHAT_API_URL, headers=headers, json=payload, timeout=(10, 120))
+    raise_if_out_of_credits(response)
     response.raise_for_status()
     return response.json()
 
