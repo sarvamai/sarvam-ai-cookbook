@@ -67,7 +67,7 @@ Most notebooks and scripts are written in Python 3.9+, but the underlying API ca
 |---|---|
 | [AI Presentation Architect](examples/AI_Presentation_Architect/) | Generates multilingual PowerPoint presentations, with narrated audio, from a single topic |
 | [AI Graph Generator](examples/ai-graph-generator/) | Turns natural language prompts into charts, rendered in the requested Indian language |
-| [Birthday Song Generator](examples/Birthday_Song_Generator/) | FastAPI app that writes and narrates a custom birthday song |
+| [Birthday Song Generator](examples/Birthday_Song_Generator/) | FastAPI app that writes a custom birthday song in English or an Indian language, and narrates it with Bulbul |
 | [WAV to MP3 Converter](examples/converting_wav_into_mp3/) | Converts `.wav` audio files to `.mp3` |
 | [Government Scheme Summarizer](examples/govt_scheme_summarizer/) | Summarizes Indian government welfare schemes and translates the summary into 10 languages |
 | [Indic Soundbox AI](<examples/Indic Soundbox AI/>) | Voice agent for merchant soundboxes that reports sales insights in the merchant's language |

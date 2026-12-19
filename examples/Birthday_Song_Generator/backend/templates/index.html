@@ -34,7 +34,8 @@
             color: #444;
         }
 
-        input {
+        input, select {
+            box-sizing: border-box;
             width: 100%;
             padding: 10px;
             margin-top: 5px;
@@ -60,6 +61,23 @@
             background-color: #e85a4f;
         }
 
+        button:disabled {
+            background-color: #c9a39d;
+            cursor: wait;
+        }
+
+        .narrate-option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: normal;
+        }
+
+        .narrate-option input {
+            width: auto;
+            margin: 0;
+        }
+
         .song-output {
             margin-top: 30px;
             padding: 20px;
@@ -73,6 +91,19 @@
             margin-bottom: 10px;
             color: #5a3e36;
             white-space: pre-line; /* for preserving newlines if needed */
+        }
+
+        .narration audio {
+            display: block;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .narration a {
+            display: inline-block;
+            margin-top: 10px;
+            color: #e85a4f;
+            font-weight: bold;
         }
     </style>
 </head>
@@ -109,18 +140,80 @@
         <label>What’s a silly or embarrassing moment your friend secretly enjoys?</label>
         <input type="text" name="answer9" required>
 
+        <label for="language">Which language should the song be in?</label>
+        <select id="language" name="language">
+            {% for code, name in languages.items() %}
+            <option value="{{ code }}">{{ name }}</option>
+            {% endfor %}
+        </select>
+
+        <label class="narrate-option">
+            <input type="checkbox" name="narrate" checked>
+            Narrate the song with Sarvam's Bulbul voice
+        </label>
+
         <button type="submit">Generate Birthday Song</button>
     </form>
 
     <div class="song-output" id="song-output" style="display: none;">
         <h2>Your Birthday Song 🎵</h2>
         <div id="song-lines"></div>
+        <div id="narration" class="narration"></div>
     </div>
 
     <script>
         const form = document.getElementById('song-form');
+        const submitButton = form.querySelector('button[type="submit"]');
         const outputBox = document.getElementById('song-output');
         const songLines = document.getElementById('song-lines');
+        const narration = document.getElementById('narration');
+        let narrationUrl = null;
+
+        function showMessage(element, text) {
+            const p = document.createElement("p");
+            p.classList.add("song-line");
+            p.textContent = text;
+            element.replaceChildren(p);
+            return p;
+        }
+
+        // FastAPI puts the reason for an error in `detail`: a string for the
+        // errors this app raises, a list when the request fails validation.
+        async function errorMessage(response) {
+            const body = await response.json().catch(() => ({}));
+            if (typeof body.detail === "string") {
+                return body.detail;
+            }
+            if (Array.isArray(body.detail)) {
+                return body.detail.map(error => error.msg).join("; ");
+            }
+            return `Server responded with ${response.status}`;
+        }
+
+        async function narrate(song, language) {
+            showMessage(narration, "🎙️ Recording the narration… this can take a few seconds.");
+
+            const response = await fetch("/narrate-song", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ song: song, language: language })
+            });
+            if (!response.ok) {
+                throw new Error(await errorMessage(response));
+            }
+
+            narrationUrl = URL.createObjectURL(await response.blob());
+            const player = document.createElement("audio");
+            player.controls = true;
+            player.src = narrationUrl;
+            const download = document.createElement("a");
+            download.href = narrationUrl;
+            download.download = "birthday-song.wav";
+            download.textContent = "⬇️ Download the narration";
+            narration.replaceChildren(player, download);
+        }
 
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -130,10 +223,18 @@
             for (let i = 0; i < 10; i++) {
                 answers.push(formData.get(`answer${i}`));
             }
+            const language = formData.get("language");
+
+            if (narrationUrl) {
+                URL.revokeObjectURL(narrationUrl);
+                narrationUrl = null;
+            }
+            narration.replaceChildren();
+            submitButton.disabled = true;
 
             // Show immediate feedback — generating the song can take several seconds.
             outputBox.style.display = "block";
-            songLines.innerHTML = '<p class="song-line">🎶 Generating your song… this can take a few seconds.</p>';
+            showMessage(songLines, "🎶 Generating your song… this can take a few seconds.");
             outputBox.scrollIntoView({ behavior: "smooth" });
 
             try {
@@ -142,28 +243,36 @@
                     headers: {
                         "Content-Type": "application/json"
                     },
-                    body: JSON.stringify({ answers: answers })
+                    body: JSON.stringify({ answers: answers, language: language })
                 });
 
                 if (!response.ok) {
-                    // FastAPI puts the reason in `detail`; show it when there is one.
-                    const body = await response.json().catch(() => ({}));
-                    throw new Error(body.detail || `Server responded with ${response.status}`);
+                    throw new Error(await errorMessage(response));
                 }
 
                 const data = await response.json();
-                const song = (data && data.quotes) ? data.quotes : "No song was returned. Please try again.";
+                if (!data || !data.quotes) {
+                    throw new Error("no song was returned. Please try again.");
+                }
 
-                songLines.innerHTML = "";
-                const p = document.createElement("p");
-                p.innerHTML = song.replace(/\n/g, "<br>");  // preserve line breaks
-                p.classList.add("song-line");
-                songLines.appendChild(p);
+                // textContent, not innerHTML: the song is model output. The
+                // .song-line style keeps its line breaks.
+                showMessage(songLines, data.quotes).lang = language;
+                outputBox.scrollIntoView({ behavior: "smooth" });
+
+                if (formData.get("narrate")) {
+                    try {
+                        await narrate(data.quotes, language);
+                    } catch (err) {
+                        showMessage(narration, "😕 Could not narrate the song: " + err.message);
+                    }
+                }
             } catch (err) {
-                songLines.innerHTML = '<p class="song-line">😕 Could not generate the song: ' + err.message + '</p>';
+                showMessage(songLines, "😕 Could not generate the song: " + err.message);
+                outputBox.scrollIntoView({ behavior: "smooth" });
+            } finally {
+                submitButton.disabled = false;
             }
-
-            outputBox.scrollIntoView({ behavior: "smooth" });
         });
     </script>
 </body>
