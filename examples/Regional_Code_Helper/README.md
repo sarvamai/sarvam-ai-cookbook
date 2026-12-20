@@ -8,14 +8,14 @@ A powerful AI-powered coding assistant designed to support students in regional 
 - 🐛 Debug code snippets with detailed explanations
 - 💻 Provide code samples with step-by-step explanations
 - 🌐 Support for multiple Indian languages
-- 🎯 Interactive web interface with real-time responses
-- 🔄 Context-aware assistance
+- 🎯 Interactive web interface that shows each answer as it is written
+- 🔄 Context-aware assistance: ask follow-up questions about an answer, and the conversation so far is sent with each one
 
 ## Getting Started
 
 ### Prerequisites
 
-- Python 3.7 or higher
+- Python 3.9 or higher
 - A Sarvam AI API key
 - Internet connection
 
@@ -28,11 +28,11 @@ A powerful AI-powered coding assistant designed to support students in regional 
 
 ## Installation
 
-1. Clone this repository:
+1. Clone this repository and go to this example:
 
 ```bash
-git clone https://github.com/sarvamai/sarvam-ai-cookbook/regional-code-helper.git
-cd regional-code-helper
+git clone https://github.com/sarvamai/sarvam-ai-cookbook.git
+cd sarvam-ai-cookbook/examples/Regional_Code_Helper
 ```
 
 2. Install the required dependencies:
@@ -41,7 +41,7 @@ cd regional-code-helper
 pip install -r requirements.txt
 ```
 
-3. Create a `.env` file in the project root and add your Sarvam API key:
+3. Create a `.env` file in this folder and add your Sarvam API key:
 
 ```bash
 SARVAM_API_KEY=your_api_key_here
@@ -62,6 +62,16 @@ SARVAM_API_KEY=your_api_key_here
    - Explain a Concept: Get explanations of programming concepts
    - Debug Code: Get help with debugging your code
    - Get Code Sample: Request code samples for specific topics
+3. Enter your question and click the button. A "Thinking..." spinner shows while the model reasons, then the answer appears as it is written.
+4. Ask follow-up questions in the box at the bottom of the page, such as "Explain step 2 again" or "What happens if the list is empty?". Follow-ups are answered in the language selected at the time.
+5. To start over, enter a new question and click the button again. Each feature keeps its own conversation while the page is open.
+
+## How It Works
+
+- Answers come from `sarvam-105b` through the `sarvamai` SDK, with `stream=True`. The model reasons before it answers and streams that reasoning as `reasoning_content`, which the app doesn't show; the answer itself arrives as `content`.
+- The conversation is kept in Streamlit's session state. Each follow-up is sent with the system prompt and every earlier question and answer, so the model knows what "it" or "step 2" refers to. A request that fails is not added, so it is never sent again without an answer.
+- If an answer reaches the length limit (`finish_reason` is `length`), a note says it may be cut off, and you can ask for the rest as a follow-up.
+- `coding_assistant.py` is the Streamlit app, `conversation.py` builds the prompts and reads the streamed answer, and `config.py` holds the API key, languages and system prompts.
 
 ## Supported Languages
 

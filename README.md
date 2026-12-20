@@ -78,7 +78,7 @@ Most notebooks and scripts are written in Python 3.9+, but the underlying API ca
 | [Realtime Speech Dubbing](examples/Realtime_Speech_Dubbing/) | Continuous native Gradio app that transcribes, translates, and plays complete cloned-voice dubs in capture order |
 | [QuickStart Chatbot](examples/QuickStart_Chatbot/) | Minimal single-turn chatbot built on the Chat Completions API |
 | [Realtime Speech Captioning](examples/Realtime_Speech_Captioning/) | Live captions from streaming speech to text over WebSocket |
-| [Regional Code Helper](examples/Regional_Code_Helper/) | Coding assistant that explains and debugs code in Indian languages |
+| [Regional Code Helper](examples/Regional_Code_Helper/) | Coding assistant that explains and debugs code in Indian languages, with streamed answers and follow-up questions |
 | [Regional Doubt Solver](examples/Regional_Doubt_Solver/) | Homework helper with automatic language detection and age-appropriate explanations |
 | [Sarvam Podcast Generator](examples/sarvam-podcast-generator/) | Next.js app that turns uploaded PDFs into narrated podcasts |
 | [Song Lyrics Generator](examples/stt/) | Transcribes song audio into lyrics with the Speech to Text API |
