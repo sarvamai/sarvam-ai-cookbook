@@ -25,6 +25,17 @@ const SPEAKING_THRESHOLD = 0.02; // Amplitude threshold (0 to 1), adjust as need
 const SILENCE_DURATION = 1500;   // ms (1.5 seconds of silence to stop). Was 2000ms.
 const NUM_SOUND_BARS = 20;       // Increased number of bars for a cooler look
 
+// Earlier questions and answers, sent with each new question so the agent can
+// follow up on its own replies, e.g. when the merchant says "हाँ" to an offer.
+// The server keeps the same number of turns. Reloading the page starts over.
+const MAX_HISTORY_TURNS = 5;
+let conversation = [];
+
+function rememberTurn(question, answer) {
+    conversation.push({ role: 'user', content: question }, { role: 'assistant', content: answer });
+    conversation = conversation.slice(-2 * MAX_HISTORY_TURNS);
+}
+
 // --- Sound Bar Initialization ---
 function createSoundBars() {
     soundBarContainer.innerHTML = ''; // Clear existing bars
@@ -279,28 +290,36 @@ async function processAudioPipeline() {
         setStatus('Transcribing (ASR)...');
         asrText = await sendASR(blob);
         console.log("Pipeline: ASR text:", asrText);
-        
+        if (!asrText || !asrText.trim()) {
+            // Nothing to answer, so don't spend an LLM and a TTS call on it.
+            setStatus("Didn't catch that. Click the mic and try again.", true);
+            showingError = true;
+            return;
+        }
+
         setStatus('Detecting language (LID)...');
-        const lidResult = await sendLID(asrText || ""); 
+        const lidResult = await sendLID(asrText);
         if (lidResult && lidResult.language_code) {
             langInfo = `${lidResult.language_code} / ${lidResult.script_code}`;
         } else {
             console.warn("LID failed or no lang_code, using default");
         }
         console.log("Pipeline: Lang info:", langInfo);
-        const langCodeForTTS = lidResult && lidResult.language_code ? lidResult.language_code : 'hi-IN';
+        const spokenLangCode = lidResult && lidResult.language_code ? lidResult.language_code : 'hi-IN';
 
         setStatus('Thinking (LLM)...');
-        botText = await sendChat(asrText || "(No speech detected)"); 
-        console.log("Pipeline: Bot text:", botText);
+        const chat = await sendChat(asrText, spokenLangCode, conversation);
+        botText = chat.reply;
+        console.log("Pipeline: Bot text:", botText, "in", chat.lang_code);
 
         setStatus('Synthesizing speech (TTS)...');
-        const textForTTS = botText || "I didn't catch that, please try again.";
-        const ttsResponse = await sendTTS(textForTTS, langCodeForTTS);
-        
+        // Speak the reply in the language the server wrote it in.
+        const ttsResponse = await sendTTS(botText, chat.lang_code);
+
         if (ttsResponse && ttsResponse.audio_id) {
             audioIdToPlay = ttsResponse.audio_id;
             console.log("Pipeline: TTS successful, audio_id:", audioIdToPlay);
+            rememberTurn(asrText, botText);
             setStatus('Playing response...');
             playResponseAudio(audioIdToPlay);
         } else {
@@ -387,18 +406,19 @@ async function sendLID(text) {
     }
 }
 
-async function sendChat(userText) {
-    console.log("sendChat: Called with userText length:", userText ? userText.length : 0);
+// Returns { reply, lang_code }: the reply, and the language the server wrote it in.
+async function sendChat(userText, langCode, history) {
+    console.log("sendChat: Called with userText length:", userText ? userText.length : 0, " langCode:", langCode, " history:", history.length);
     try {
         const res = await fetch('/chat', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ text: userText })
+            body: JSON.stringify({ text: userText, lang_code: langCode, history: history })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(`Chat failed (${res.status}): ${data.error || res.statusText}`);
         console.log("sendChat: Success, reply:", data.reply);
-        return data.reply;
+        return data;
     } catch (error) {
         console.error("sendChat Error:", error);
         throw error;

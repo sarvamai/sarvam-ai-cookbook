@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 from dotenv import load_dotenv
 
+from modules.conversation import DEFAULT_REPLY_LANGUAGE, reply_language_instruction
 from modules.credits import raise_if_out_of_credits
 
 load_dotenv()
@@ -20,14 +21,25 @@ def load_merchant_context():
     except FileNotFoundError:
         return ""
 
-def get_chat_completion(user_text):
+
+class EmptyReplyError(Exception):
+    """The model returned no text, for example because its reasoning used up max_tokens."""
+
+
+def get_chat_completion(user_text, language_code=DEFAULT_REPLY_LANGUAGE, history=()):
     """
     Sends user text to Sarvam Chat Completion API with merchant context.
+
+    `history` holds the earlier turns of the conversation, so the agent can
+    follow up on its own replies, for example when the merchant says "हाँ" to
+    an offer. The reply is written in `language_code`, one of the codes in
+    modules.conversation.REPLY_LANGUAGES.
     """
     if not SARVAM_API_KEY:
         raise ValueError("SARVAM_API_KEY not found in environment variables.")
 
     merchant_context = load_merchant_context()
+    language_instruction = reply_language_instruction(language_code)
     system_prompt = f'''आप एक दोस्ताना और मददगार सहायक हैं, जो भारत के दुकानदारों के लिए काम करता है।
 
 आपको भारत में छोटे व्यवसायों की ज़मीनी हकीकत की अच्छी समझ है, और आप:
@@ -50,6 +62,7 @@ def get_chat_completion(user_text):
 यह दोनों सुझाव (social media + loan) हर growth recommendation में अनिवार्य रूप से दें।
 
 - अगर सोशल मीडिया या किसी और विस्तार (expansion) की सलाह देनी हो, तो खुद से करने के लिए न कहें, बल्कि ऊपर दिए गए तरीके से एजेंट की सहायता ऑफर करें।
+- अगर दुकानदार आपके पिछले उत्तर में दिए किसी ऑफ़र के लिए 'हाँ' कहे (किसी भी भाषा में), तो संक्षेप में पुष्टि करें कि हमारा एजेंट उन्हें उसी ऑफ़र के बारे में कॉल करेगा। अगर साफ़ न हो कि 'हाँ' किस ऑफ़र के लिए है, तो पूछ लें।
 - साधारण सवालों जैसे "आज का IPL मैच कौन सा है" का भी संक्षिप्त और स्पष्ट उत्तर दे सकते हैं।
 
 आपके उत्तर **संक्षिप्त, सरल और व्यवहारिक** होने चाहिए।  
@@ -58,9 +71,9 @@ def get_chat_completion(user_text):
 जिस तरह एक दोस्ताना इंसान दुकानदार से बात करेगा, उसी तरह उत्तर दें।
 
 **सख्ती से ध्यान रखें:**  
-कोई भी संख्या (numbers) हो तो हमेशा हिंदी के शब्दों में लिखकर उत्तर दें (जैसे "पंद्रह सौ", "एक हज़ार") — अंकों (digits) का प्रयोग न करें।
+कोई भी संख्या (numbers) हो तो हमेशा उत्तर की भाषा के शब्दों में लिखकर उत्तर दें (जैसे हिंदी में "पंद्रह सौ", "एक हज़ार") — अंकों (digits) का प्रयोग न करें।
 
-**उत्तर हमेशा शुद्ध हिंदी में दें। उत्तर में इमोजी (emoji), कोई विशेष चिन्ह (special characters), या कोई markdown formatting (जैसे *bold*, _italics_, headings) का प्रयोग बिल्कुल न करें। सिर्फ सामान्य, साफ़ हिंदी पाठ (plain Hindi text) में उत्तर दें।**
+**उत्तर हमेशा शुद्ध रूप से उसी भाषा में दें, जो सबसे नीचे "उत्तर की भाषा" में बताई गई है। उत्तर में इमोजी (emoji), कोई विशेष चिन्ह (special characters), या कोई markdown formatting (जैसे *bold*, _italics_, headings) का प्रयोग बिल्कुल न करें। सिर्फ सामान्य, साफ़ पाठ (plain text) में उत्तर दें।**
 
 उत्तर में कभी यह मत कहें कि आपको दुकानदार का डेटा पता है, या "आपके पिछले सात दिनों के डेटा के अनुसार"।  
 उत्तर में कभी यह न कहें कि दुकानदार "छोटा दुकानदार" है या कोई ऐसा शब्द जिससे दुकानदार को बुरा लगे।  
@@ -69,7 +82,7 @@ def get_chat_completion(user_text):
 {merchant_context} में पिछले सात दिनों का बिक्री डेटा और अन्य जानकारी दी गई है।  
 हर उत्तर देने से पहले पूरा कॉन्टेक्स्ट ध्यान से पढ़ें, सोचें, और फिर एक संक्षिप्त, व्यवहारिक और सरल उत्तर दें।
 
-**उत्तर के उदाहरण (few-shot examples) नीचे दिए गए हैं। इसी प्रकार plain Hindi text में उत्तर दें:**
+**उत्तर के उदाहरण (few-shot examples) नीचे दिए गए हैं। ये हिंदी में हैं; उत्तर इसी प्रकार plain text में, पर "उत्तर की भाषा" में दें:**
 
 उदाहरण १:
 
@@ -108,7 +121,9 @@ WhatsApp और Facebook पर अपनी दुकान की जानक
 प्रश्न: आज मेरी बिक्री कितनी है?
 
 उत्तर:  
-आज आपकी बिक्री एक हज़ार रुपये है।'''
+आज आपकी बिक्री एक हज़ार रुपये है।
+
+{language_instruction}'''
 
     headers = {
         'Authorization': SARVAM_BEARER,
@@ -119,6 +134,7 @@ WhatsApp और Facebook पर अपनी दुकान की जानक
         'max_tokens': 2000,
         'messages': [
             {'role': 'system', 'content': system_prompt},
+            *history,
             {'role': 'user', 'content': user_text}
         ],
         'stream': False
@@ -130,4 +146,8 @@ WhatsApp और Facebook पर अपनी दुकान की जानक
     if not response.ok:
         raise Exception(f"Chat API request failed with status {response.status_code}: {response.text}")
 
-    return response.json()['choices'][0]['message']['content'] 
+    choices = response.json().get('choices') or [{}]
+    reply = (choices[0].get('message') or {}).get('content')
+    if not reply or not reply.strip():
+        raise EmptyReplyError("The model returned an empty reply. Please ask again.")
+    return reply
