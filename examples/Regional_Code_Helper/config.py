@@ -6,8 +6,6 @@ load_dotenv()
 
 # API Configuration
 SARVAM_API_KEY = os.getenv('SARVAM_API_KEY')
-SARVAM_API_URL = "https://api.sarvam.ai/v1/chat/completions"
-SARVAM_TRANSLATE_URL = "https://api.sarvam.ai/translate"
 
 # Supported Languages with their native names
 SUPPORTED_LANGUAGES = {
