@@ -1,4 +1,4 @@
-# Marathi Notice & Circular Explainer (`saaras:v4` → `sarvam-105b` → `mayura:v1` → `bulbul:v4-flash`)
+# Marathi Notice & Circular Explainer (`saaras:v4` → `sarvam-105b` → `sarvam-translate:v1` → `bulbul:v4-flash`)
 
 Turns dense college, civic, or society notices (typed text **or** a spoken voice note) into plain-Marathi action items, an optional English shareable summary, and a spoken Marathi audio brief.
 
@@ -6,7 +6,7 @@ Turns dense college, civic, or society notices (typed text **or** a spoken voice
 
 1. **Flexible Notice Input (`saaras:v4`)**: Reads UTF-8 text from `sample_data/notice.txt`, **or** transcribes a Marathi / code-mixed voice note (`sample_data/notice.m4a` or `sample_data/notice.wav`, auto-converted to 16 kHz mono WAV) using `saaras:v4` (`mr-IN`). Falls back to a sample Maharashtra college circular so you can run the notebook right away.
 2. **Plain-Marathi Structured Extraction (`sarvam-105b`)**: Rewrites formal notice wording into simple everyday Marathi JSON (`title`, `summary`, `key_dates`, `action_items`, `documents_needed`, `contact_or_office`), keeping dates, fees, room numbers, and acronyms intact.
-3. **Optional English Share Summary (`mayura:v1`)**: Translates the plain-Marathi brief into English (`mr-IN` → `en-IN`) using `mayura:v1` (safely chunked under 900 characters per request) for sharing with non-Marathi classmates or family.
+3. **Optional English Share Summary (`sarvam-translate:v1`)**: Translates the plain-Marathi brief into English (`mr-IN` → `en-IN`) using `sarvam-translate:v1`, sent as whole lines so amounts, emails and the layout stay intact, for sharing with non-Marathi classmates or family.
 4. **Spoken Marathi Audio Brief (`bulbul:v4-flash`)**: Splits Marathi text cleanly on Devanagari danda (`।` / `॥`) and sentence boundaries (never breaking a word or vowel sign), synthesizes speech with `bulbul:v4-flash` (`mr-IN`, `mrunal_mr_narration`, `enable_preprocessing=True`), and concatenates returned WAVs safely with Python's `wave` module.
 
 ## Prerequisites
