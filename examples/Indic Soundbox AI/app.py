@@ -8,8 +8,9 @@ import base64 # Ensure base64 is imported
 # Import your modules
 from modules.asr import speech_to_text
 from modules.lid import identify_language
-from modules.llm import get_chat_completion
+from modules.llm import EmptyReplyError, get_chat_completion
 from modules.tts import text_to_speech
+from modules.conversation import clean_history, reply_language
 from modules.credits import InsufficientCreditsError
 
 load_dotenv()
@@ -95,18 +96,27 @@ def lid_route():
 @app.route('/chat', methods=['POST'])
 def chat_route():
     data = request.get_json()
-    if not data or 'text' not in data:
+    user_text = data.get('text') if isinstance(data, dict) else None
+    if not isinstance(user_text, str) or not user_text.strip():
         print("/chat route: Error - No text provided for chat")
         return jsonify({'error': 'No text provided for chat'}), 400
-    
-    user_text = data['text']
-    print(f"/chat route: Received user text: '{user_text}'")
+
     try:
-        bot_reply_text = get_chat_completion(user_text)
+        history = clean_history(data.get('history'))
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 400
+
+    # Reply in the language the merchant spoke, if Bulbul can speak it.
+    lang_code = reply_language(data.get('lang_code'))
+    print(f"/chat route: Received user text: '{user_text}' (reply in {lang_code}, {len(history) // 2} earlier turns)")
+    try:
+        bot_reply_text = get_chat_completion(user_text, lang_code, history)
         print(f"/chat route: LLM generated bot reply: '{bot_reply_text}'")
-        return jsonify({'reply': bot_reply_text})
+        return jsonify({'reply': bot_reply_text, 'lang_code': lang_code})
     except InsufficientCreditsError as e:
         return jsonify({'error': str(e)}), 402
+    except EmptyReplyError as e:
+        return jsonify({'error': str(e)}), 502
     except Exception as e:
         print(f"/chat route: Error during LLM call: {e}")
         return jsonify({'error': str(e)}), 500
@@ -119,7 +129,7 @@ def tts_route():
         return jsonify({'error': 'Missing text or lang_code for TTS'}), 400
     
     text_to_synthesize = data['text']
-    lang_code = data['lang_code']
+    lang_code = reply_language(data['lang_code'])
     print(f"/tts route: Received request to synthesize text for TTS: '{text_to_synthesize}' (length: {len(text_to_synthesize)}) in lang: {lang_code}")
     
     try:
