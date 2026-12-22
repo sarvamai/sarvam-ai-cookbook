@@ -12,7 +12,6 @@ load_dotenv()
 
 SARVAM_API_KEY = os.getenv("SARVAM_API_KEY")
 TTS_CHARACTER_LIMIT = 2500 # As per Sarvam API documentation (bulbul:v3)
-MIN_TEXT_LENGTH_FOR_FORCED_TWO_WAY_SPLIT = 20 # Chars, don't split very short texts forcibly
 
 def _clean_text_for_tts(text_input):
     """Cleans text by removing common markdown, multiple spaces, and emojis."""
@@ -108,9 +107,10 @@ def _chunk_text_boundary_aware(text, max_length):
         split_at = current_pos + max_length
         best_split_point = split_at # Default to hard split if no boundary found
 
-        # Try to find sentence boundaries (e.g., . ! ? followed by a space or end of string)
+        # Try to find sentence boundaries (. ! ? followed by a space, or the danda that
+        # ends sentences in Hindi and several other Indian languages)
         # Search backwards from split_at
-        sentence_delimiters = ['. ', '! ', '? ', '\n'] # Added newline as a potential break
+        sentence_delimiters = ['. ', '! ', '? ', '।', '\n'] # Added newline as a potential break
         found_sentence_split = -1
         for delim in sentence_delimiters:
             # Search for the delimiter within the current segment to be chunked
@@ -193,7 +193,7 @@ def _concatenate_wav_from_base64_list(base64_audio_list):
 def text_to_speech(text, lang_code, speaker='shubh', model='bulbul:v3'):
     """
     Converts text to speech. Handles chunking for texts longer than TTS_CHARACTER_LIMIT.
-    For texts <= TTS_CHARACTER_LIMIT but >= MIN_TEXT_LENGTH_FOR_FORCED_TWO_WAY_SPLIT, it will be split into two.
+    Shorter texts are sent whole, so the voice never breaks in the middle of a sentence.
     Returns a single base64 encoded string of the full audio.
     """
     print(f"[modules/tts.py] text_to_speech function called with raw text (length: {len(text)}): '{text[:100]}...', lang_code: {lang_code}, speaker: {speaker}, model: {model}")
@@ -221,47 +221,8 @@ def text_to_speech(text, lang_code, speaker='shubh', model='bulbul:v3'):
     if len(cleaned_text) > TTS_CHARACTER_LIMIT:
         print(f"[modules/tts.py] text_to_speech: Cleaned text exceeds limit ({len(cleaned_text)} > {TTS_CHARACTER_LIMIT}). Using boundary-aware chunking.")
         text_chunks = _chunk_text_boundary_aware(cleaned_text, TTS_CHARACTER_LIMIT)
-    elif len(cleaned_text) < MIN_TEXT_LENGTH_FOR_FORCED_TWO_WAY_SPLIT:
-        print(f"[modules/tts.py] text_to_speech: Cleaned text is very short (len {len(cleaned_text)} < {MIN_TEXT_LENGTH_FOR_FORCED_TWO_WAY_SPLIT}). Treating as a single chunk.")
-        text_chunks = [cleaned_text.strip()] 
-    else: 
-        print(f"[modules/tts.py] text_to_speech: Cleaned text (len {len(cleaned_text)}) will be forcibly split into two chunks.")
-        stripped_text = cleaned_text.strip()
-        mid_point = len(stripped_text) // 2
-        
-        # Try to find a space near the midpoint for a cleaner split
-        # Search backwards from midpoint then forwards
-        split_pos_backward = stripped_text.rfind(' ', 0, mid_point + 1) # Include midpoint in search
-        split_pos_forward = stripped_text.find(' ', mid_point)
-
-        actual_split = -1
-
-        if split_pos_backward != -1 and split_pos_forward != -1:
-            # Both found, choose the one closer to the actual midpoint
-            if (mid_point - split_pos_backward) <= (split_pos_forward - mid_point):
-                actual_split = split_pos_backward + 1 # Split after the space
-            else:
-                actual_split = split_pos_forward + 1 # Split after the space
-        elif split_pos_backward != -1:
-            actual_split = split_pos_backward + 1
-        elif split_pos_forward != -1:
-            actual_split = split_pos_forward + 1
-        else: # No space found (e.g., one very long word, or text without spaces)
-            actual_split = mid_point # Fallback to hard split at midpoint
-        
-        chunk1 = stripped_text[:actual_split].strip()
-        chunk2 = stripped_text[actual_split:].strip()
-        
-        text_chunks = []
-        if chunk1: text_chunks.append(chunk1)
-        if chunk2: text_chunks.append(chunk2)
-
-        if not text_chunks: # Should not happen if original text was not empty and stripped
-             text_chunks = [stripped_text] # Fallback to single chunk
-
-        # Corrected logging for chunks:
-        chunk_previews = [ (c[:50]+"...") if len(c)>50 else c for c in text_chunks ]
-        print(f"[modules/tts.py] text_to_speech: Forced split resulted in {len(text_chunks)} chunks: {chunk_previews}")
+    else:
+        text_chunks = [cleaned_text]
 
     # Common processing for all chunks
     if not text_chunks: 
