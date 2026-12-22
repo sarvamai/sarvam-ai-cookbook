@@ -136,10 +136,10 @@ Use current models and endpoints from [docs.sarvam.ai](https://docs.sarvam.ai):
 | API | Use | Do not use |
 |-----|-----|------------|
 | Chat / LLM | `sarvam-105b` | `sarvam-m`, `sarvam-30b` (legacy) |
-| Speech-to-text | `saaras:v3` | `saarika:v2.5` (deprecated) |
+| Speech-to-text | `saaras:v4` | `saaras:v3` (legacy), `saarika:v2.5` (deprecated) |
 | Text-to-speech | `bulbul:v4-flash` | `bulbul:v3` (previous), `bulbul:v2` (deprecated) |
-| Language codes | BCP-47 with `-IN` suffix | e.g. `hi-IN`, `od-IN`, `or-IN` |
-| SDK | `sarvamai>=0.1.24` | Unpinned dependencies |
+| Language codes | BCP-47 with `-IN` suffix — `od-IN` on REST/Batch/legacy WS, `or-IN` on realtime, Dictate, Dubbing and Document Translation | e.g. `hi-IN`, `od-IN`, `or-IN` |
+| SDK | `sarvamai>=0.1.50` (`timestamp_granularity` needs 0.1.50) | Unpinned dependencies |
 
 Prefer the official `sarvamai` Python/JS SDK over raw HTTP where possible.
 
