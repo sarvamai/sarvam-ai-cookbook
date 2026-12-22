@@ -162,7 +162,7 @@ export async function POST(request: NextRequest) {
       content: content.trim(),
       images: [],
       metadata: {
-        model: 'sarvam-vision',
+        model: 'sarvam-vision-v1',
         pagesProcessed: downloadData.job_details?.[0]?.pages_succeeded ?? 1,
       },
     });
