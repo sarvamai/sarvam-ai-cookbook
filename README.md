@@ -84,6 +84,7 @@ Most notebooks and scripts are written in Python 3.9+, but the underlying API ca
 | [Song Lyrics Generator](examples/stt/) | Transcribes song audio into lyrics with the Speech to Text API |
 | [Subtitles Generator](examples/stt-translate/) | Detects speech segments with voice activity detection and produces an SRT subtitle file |
 | [Travel Planner](examples/Travel_Planner/) | Builds personalized, multilingual travel itineraries |
+| [Batch Long Audio Transcription](examples/batch_long_audio_transcription/) | Transcribes recordings up to two hours through the Saaras batch job API |
 | [Book Summary Narrator](examples/tts/) | Narrates book summaries with the Text to Speech API |
 | [Voice Coding Assistant](examples/voice_coding_assistant/) | Flask app that turns coding requests, spoken or typed in English or an Indian language, into code you can download |
 
