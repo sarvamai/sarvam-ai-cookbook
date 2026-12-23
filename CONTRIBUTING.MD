@@ -31,7 +31,7 @@ All types of contributions are encouraged and valued. See the [Table of Contents
 
 ## I Have a Question
 
-> If you want to ask a question, we assume that you have read the available [Documentation](https://docs.sarvam.ai/api-reference-docs/introduction).
+> If you want to ask a question, we assume that you have read the available [Documentation](https://docs.sarvam.ai/api-reference/introduction).
 
 Before you ask a question, it is best to search for existing [Issues](https://github.com/sarvamai/sarvam-ai-cookbook/issues) that might help you. In case you have found a suitable issue and still need clarification, you can write your question in this issue. It is also advisable to search the internet for answers first.
 
@@ -58,7 +58,7 @@ We will then take care of the issue as soon as possible.
 A good bug report shouldn't leave others needing to chase you up for more information. Therefore, we ask you to investigate carefully, collect information and describe the issue in detail in your report. Please complete the following steps in advance to help us fix any potential bug as fast as possible.
 
 - Make sure that you are using the latest version.
-- Determine if your bug is really a bug and not an error on your side e.g. using incompatible environment components/versions (Make sure that you have read the [documentation](https://docs.sarvam.ai/api-reference-docs/introduction). If you are looking for support, you might want to check [this section](#i-have-a-question)).
+- Determine if your bug is really a bug and not an error on your side e.g. using incompatible environment components/versions (Make sure that you have read the [documentation](https://docs.sarvam.ai/api-reference/introduction). If you are looking for support, you might want to check [this section](#i-have-a-question)).
 - To see if other users have experienced (and potentially already solved) the same issue you are having, check if there is not already a bug report existing for your bug or error in the [bug tracker](https://github.com/sarvamai/sarvam-ai-cookbook/issues?q=label%3Abug).
 - Also make sure to search the internet (including Stack Overflow) to see if users outside of the GitHub community have discussed the issue.
 - Collect information about the bug:
@@ -127,7 +127,7 @@ These are **blocking** — PRs will fail CI if violated:
 - Clear notebook outputs before committing (outputs must not contain keys).
 - Rotate any key that was accidentally committed before opening a PR.
 
-See [Sarvam authentication docs](https://docs.sarvam.ai/api-reference-docs/authentication).
+See [Sarvam authentication docs](https://docs.sarvam.ai/api-reference/authentication).
 
 #### Sarvam API Standards
 
