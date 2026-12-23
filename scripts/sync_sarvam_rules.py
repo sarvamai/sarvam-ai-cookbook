@@ -26,7 +26,7 @@ RULES_PATH = Path(__file__).resolve().parent / "sarvam_api_rules.json"
 DOCS_URL = "https://docs.sarvam.ai"
 DOCS_HEALTH_URLS = (
     "https://docs.sarvam.ai",
-    "https://docs.sarvam.ai/api-reference-docs/introduction",
+    "https://docs.sarvam.ai/api-reference/introduction",
 )
 
 

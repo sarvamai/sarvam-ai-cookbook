@@ -56,7 +56,7 @@ to summarize a different scheme or target a different language.
 ## Additional Resources
 
 - **Documentation**: [docs.sarvam.ai](https://docs.sarvam.ai/)
-- **Chat Completions API**: [docs.sarvam.ai/api-reference-docs/chat/completions](https://docs.sarvam.ai/api-reference-docs/chat/completions)
-- **Translate API**: [docs.sarvam.ai/api-reference-docs/text/translate](https://docs.sarvam.ai/api-reference-docs/text/translate)
+- **Chat Completions API**: [docs.sarvam.ai/api/token-factory/chat-completions](https://docs.sarvam.ai/api/token-factory/chat-completions)
+- **Translate API**: [docs.sarvam.ai/api-reference/text/translate-text](https://docs.sarvam.ai/api-reference/text/translate-text)
 - **Community**: [Join the Discord Community](https://discord.gg/hTuVuPNF)
 - **API Dashboard**: [dashboard.sarvam.ai](https://dashboard.sarvam.ai/)

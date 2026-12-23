@@ -228,7 +228,7 @@ def scan_text_for_secrets(text: str, rel_path: str) -> list[Issue]:
                 "secrets",
                 f"Possible hardcoded API key in {rel_path}: {snippet[:60]}",
                 "Load SARVAM_API_KEY from the environment (.env + python-dotenv). "
-                "See https://docs.sarvam.ai/api-reference-docs/authentication",
+                "See https://docs.sarvam.ai/api-reference/authentication",
             )
         )
     for match in SARVAM_KEY_PREFIX_RE.finditer(text):
