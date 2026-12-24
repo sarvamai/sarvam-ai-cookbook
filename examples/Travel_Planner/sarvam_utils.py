@@ -163,7 +163,7 @@ def generate_itinerary(destination, duration, interests, budget, language="en"):
             "temperature": 0.7,
             "max_tokens": 4000
         },
-        timeout=60,
+        timeout=(10, 120),
     )
     _raise_if_out_of_credits(response)
 

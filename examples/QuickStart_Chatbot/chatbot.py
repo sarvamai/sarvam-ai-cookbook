@@ -24,10 +24,8 @@ def get_chat_response(api_key, messages):
     }
     # This sends the request to the Sarvam AI API.
     response = requests.post(
-        "https://api.sarvam.ai/v1/chat/completions",
-        headers=headers,
-        json=data,
-        timeout=60,
+        "https://api.sarvam.ai/v1/chat/completions", headers=headers, json=data,
+        timeout=(10, 120),
     )
     # HTTP 402 means your account is out of credits; retrying won't help.
     if response.status_code == 402:

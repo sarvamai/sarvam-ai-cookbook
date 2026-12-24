@@ -22,7 +22,7 @@ def speech_to_text(audio_blob):
     }
     headers = {'api-subscription-key': SARVAM_API_KEY}
 
-    response = requests.post('https://api.sarvam.ai/speech-to-text', files=files, data=data, headers=headers, timeout=60)
+    response = requests.post('https://api.sarvam.ai/speech-to-text', files=files, data=data, headers=headers, timeout=30)
     raise_if_out_of_credits(response)
 
     if not response.ok:

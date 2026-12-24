@@ -21,6 +21,7 @@ import {
   Loader2,
   AlertCircle
 } from 'lucide-react';
+import { fetchSegmentAudio, mergeWavFiles } from '@/lib/podcast-audio';
 import { cn } from '@/lib/utils';
 
 interface AudioSegment {
@@ -50,6 +51,7 @@ export function PodcastControls({ audioSegments, transcript }: PodcastControlsPr
   const [error, setError] = useState<string | null>(null);
   const [preloadProgress, setPreloadProgress] = useState(0);
   const [isPreloading, setIsPreloading] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
   const preloadedSegmentsRef = useRef<PreloadedSegment[]>([]);
   const totalDurationRef = useRef(0);
 
@@ -657,68 +659,51 @@ export function PodcastControls({ audioSegments, transcript }: PodcastControlsPr
     return `${minutes}:${seconds.toString().padStart(2, '0')}`;
   };
 
+  // Preloading has usually resolved UploadThing URLs to data URLs already.
+  const getSegmentAudio = (segment: AudioSegment, index: number) =>
+    fetchSegmentAudio(preloadedSegmentsRef.current[index]?.audioUrl || segment.audioUrl);
+
+  const saveAudio = (audio: Blob, fileName: string) => {
+    const url = URL.createObjectURL(audio);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   const downloadSegment = async (segment: AudioSegment, index: number) => {
+    const fileName = `segment-${index + 1}-${segment.speaker}.wav`;
     try {
-      // First, try to get the processed URL from preloaded segments
-      let audioUrl = segment.audioUrl;
-      const preloadedSegment = preloadedSegmentsRef.current[index];
-      if (preloadedSegment && preloadedSegment.audioUrl) {
-        audioUrl = preloadedSegment.audioUrl;
-      }
-      
-      // If it's still an UploadThing URL, fetch the actual data URL
-      if (audioUrl.includes('uploadthing.com') || audioUrl.includes('utfs.io')) {
-        try {
-          const response = await fetch(audioUrl);
-          if (response.ok) {
-            const dataUrl = await response.text();
-            if (dataUrl.startsWith('data:audio/')) {
-              audioUrl = dataUrl;
-            }
-          }
-        } catch (e) {
-          console.error('Failed to fetch UploadThing URL for download:', e);
-        }
-      }
-      
-      let downloadUrl = audioUrl;
-      let shouldRevoke = false;
-      
-      // If it's a base64 data URL, convert it to a blob URL for download
-      if (audioUrl.startsWith('data:audio/')) {
-        const byteCharacters = atob(audioUrl.split(',')[1]);
-        const byteNumbers = new Array(byteCharacters.length);
-        for (let i = 0; i < byteCharacters.length; i++) {
-          byteNumbers[i] = byteCharacters.charCodeAt(i);
-        }
-        const byteArray = new Uint8Array(byteNumbers);
-        const blob = new Blob([byteArray], { type: 'audio/mpeg' });
-        downloadUrl = URL.createObjectURL(blob);
-        shouldRevoke = true;
-      }
-      
-      const link = document.createElement('a');
-      link.href = downloadUrl;
-      link.download = `segment-${index + 1}-${segment.speaker}.mp3`;
-      link.style.display = 'none';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      
-      // Clean up blob URL if we created one
-      if (shouldRevoke) {
-        setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
-      }
+      const audio = await getSegmentAudio(segment, index);
+      saveAudio(new Blob([audio], { type: 'audio/wav' }), fileName);
     } catch (error) {
       console.error('Error downloading segment:', error);
       // Fallback: try direct download with original URL
       const link = document.createElement('a');
       link.href = segment.audioUrl;
-      link.download = `segment-${index + 1}-${segment.speaker}.mp3`;
+      link.download = fileName;
       link.target = '_blank';
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+    }
+  };
+
+  const downloadPodcast = async () => {
+    setIsDownloading(true);
+    setError(null);
+    try {
+      const files = await Promise.all(validSegments.map(getSegmentAudio));
+      saveAudio(mergeWavFiles(files), 'podcast.wav');
+    } catch (error) {
+      console.error('Error downloading podcast:', error);
+      setError('Could not build the complete podcast file - please download the segments individually');
+    } finally {
+      setIsDownloading(false);
     }
   };
 
@@ -967,9 +952,18 @@ export function PodcastControls({ audioSegments, transcript }: PodcastControlsPr
               </div>
               
               <div className="grid gap-3">
-                <Button variant="outline" className="justify-start">
-                  <Download className="h-4 w-4 mr-2" />
-                  Download Complete Podcast (ZIP)
+                <Button
+                  variant="outline"
+                  className="justify-start"
+                  onClick={downloadPodcast}
+                  disabled={validSegments.length === 0 || isDownloading}
+                >
+                  {isDownloading ? (
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  ) : (
+                    <Download className="h-4 w-4 mr-2" />
+                  )}
+                  Download Complete Podcast (WAV)
                 </Button>
                 
                 <Separator />
