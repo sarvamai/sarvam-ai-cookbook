@@ -7,6 +7,7 @@ from typing import Literal
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.colors import is_color_like
 from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt, StrictStr, field_validator, model_validator
 
 
@@ -43,7 +44,9 @@ class SeriesSpec(BaseModel):
     def validate_color(cls, color):
         if color is not None and not re.fullmatch(r"(?:#[0-9a-fA-F]{6}|[a-zA-Z]{1,25})", color):
             raise ValueError("Color must be a six-digit hex value or an alphabetic name")
-        return color
+        # Matplotlib does not know every color name ("saffron"). Use its default
+        # color then, rather than failing the whole chart.
+        return color if is_color_like(color) else None
 
 
 def _number_or_text(label):
