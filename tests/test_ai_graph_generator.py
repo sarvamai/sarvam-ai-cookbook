@@ -133,3 +133,13 @@ def test_visualization_agent_rejects_malicious_model_output(monkeypatch):
 
     assert agent.generate_visualization("Make a chart") is None
     assert agent.last_generated_spec is None
+
+
+@pytest.mark.parametrize("chart_type", ["bar", "stacked_bar", "line", "area", "scatter", "pie"])
+def test_color_name_matplotlib_does_not_know_falls_back_to_default(chart_type):
+    spec = ChartSpec.model_validate(
+        _spec(chart_type, series=[{"name": "Share", "values": [3, 2, 1], "color": "saffron"}])
+    )
+
+    assert spec.series[0].color is None
+    assert render_chart(spec).startswith(b"\x89PNG\r\n\x1a\n")
