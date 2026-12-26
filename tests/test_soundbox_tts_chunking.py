@@ -92,3 +92,16 @@ def test_long_english_text_still_splits_after_a_full_stop(tts):
     assert len(chunks) > 1
     assert all(chunk.endswith(".") for chunk in chunks)
     assert " ".join(chunks) == text
+
+
+def test_sentence_that_exactly_fits_is_not_split(tts):
+    chunks = tts._chunk_text_boundary_aware("One two. Next.", 8)
+    assert chunks == ["One two.", "Next."]
+
+
+@pytest.mark.parametrize("mark", [".", "!", "?", "।"])
+def test_sentence_ending_at_the_limit_keeps_its_mark(tts, sent, mark):
+    first = "word " * 499 + "done" + mark
+    assert len(first) == tts.TTS_CHARACTER_LIMIT
+    tts.text_to_speech(first + " Next.", "hi-IN")
+    assert sent == [first, "Next."]
