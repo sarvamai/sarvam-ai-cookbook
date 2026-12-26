@@ -144,7 +144,7 @@ function estimateTokenCount(text: string): number {
 }
 
 // Function to chunk content into smaller pieces
-function chunkContent(content: string, maxTokensPerChunk: number = 5000): string[] {
+export function chunkContent(content: string, maxTokensPerChunk: number = 5000): string[] {
     const estimatedTokens = estimateTokenCount(content);
 
     if (estimatedTokens <= maxTokensPerChunk) {
@@ -152,7 +152,9 @@ function chunkContent(content: string, maxTokensPerChunk: number = 5000): string
     }
 
     const chunks: string[] = [];
-    const sentences = content.match(/[^.!?]+[.!?]+/g) || [];
+    // Most Indic scripts end a sentence with a danda (। or ॥) rather than a full stop.
+    // The second alternative keeps trailing text that has no closing punctuation.
+    const sentences = content.match(/[^.!?।॥]*[.!?।॥]+|[^.!?।॥]+$/g) || [];
 
     let currentChunk = '';
     let currentTokens = 0;
