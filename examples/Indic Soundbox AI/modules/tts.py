@@ -115,7 +115,7 @@ def _chunk_text_boundary_aware(text, max_length):
         for delim in sentence_delimiters:
             # Search for the delimiter within the current segment to be chunked
             # Adjust search range to be from current_pos up to split_at
-            last_occurrence = text.rfind(delim, current_pos, split_at)
+            last_occurrence = text.rfind(delim, current_pos, split_at + len(delim) - 1)
             if last_occurrence != -1:
                 # Point to split *after* the delimiter
                 potential_split = last_occurrence + len(delim)
