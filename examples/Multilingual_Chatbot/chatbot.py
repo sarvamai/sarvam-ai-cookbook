@@ -149,6 +149,8 @@ class MultilingualChatbot:
             return {"response": assistant_response, "language": detected_lang}
 
         except requests.exceptions.RequestException as e:
+            # Drop the failed user turn, or every later request sends it again.
+            self.conversation_history.pop()
             # Get appropriate error message in the detected language
             error_message = self.error_messages.get(
                 detected_lang, self.error_messages["english"]
