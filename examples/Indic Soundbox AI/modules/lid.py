@@ -21,7 +21,7 @@ def identify_language(text):
     }
     payload = {'input': text}
 
-    response = requests.post('https://api.sarvam.ai/text-lid', json=payload, headers=headers)
+    response = requests.post('https://api.sarvam.ai/text-lid', json=payload, headers=headers, timeout=30)
     raise_if_out_of_credits(response)
 
     if not response.ok:

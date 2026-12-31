@@ -1,11 +1,12 @@
 import os
 import re
-import tempfile
 
 from dotenv import load_dotenv
 from flask import Flask, render_template, request, jsonify
 from sarvamai import SarvamAI
 from sarvamai.core.api_error import ApiError
+
+from languages import LANGUAGES, detect_language, file_name
 
 load_dotenv()
 
@@ -26,6 +27,12 @@ client = SarvamAI(
     api_subscription_key=SARVAM_API_KEY
 )
 
+# Saaras listens for these names, which are easy to mishear in a spoken request.
+SPEECH_KEYTERMS = [
+    *LANGUAGES, "Spring Boot", "FastAPI", "Django", "Flask", "Node.js", "React",
+    "REST API", "PostgreSQL", "MongoDB", "JSON", "SQL"
+]
+
 CREDITS_EXHAUSTED = (
     "Your Sarvam API credits are exhausted. "
     "Add credits at https://indus.sarvam.ai and try again."
@@ -37,34 +44,12 @@ def is_out_of_credits(error: Exception) -> bool:
     return isinstance(error, ApiError) and error.status_code == 402
 
 
-# =============================
-# UTIL: Detect language
-# =============================
-
-def detect_language(prompt: str) -> str:
-
-    prompt = prompt.lower()
-
-    if "java" in prompt:
-        return "Java"
-    elif "python" in prompt:
-        return "Python"
-    elif "c++" in prompt or "cpp" in prompt:
-        return "C++"
-    elif "c#" in prompt:
-        return "C#"
-    elif "javascript" in prompt or "js" in prompt:
-        return "JavaScript"
-    elif "typescript" in prompt:
-        return "TypeScript"
-    elif "go" in prompt:
-        return "Go"
-    elif "rust" in prompt:
-        return "Rust"
-    elif "php" in prompt:
-        return "PHP"
-    else:
-        return "Java"   # default
+def error_message(error: Exception) -> str:
+    """Use the API's own message, not the SDK's dump of headers, status and body."""
+    try:
+        return error.body["error"]["message"]
+    except (AttributeError, KeyError, TypeError):
+        return str(error)
 
 
 # =============================
@@ -73,7 +58,7 @@ def detect_language(prompt: str) -> str:
 
 def clean_code(code: str) -> str:
 
-    code = re.sub(r"```[a-zA-Z]*", "", code)
+    code = re.sub(r"```[\w+#]*", "", code)
     code = code.replace("```", "")
     return code.strip()
 
@@ -84,7 +69,7 @@ def clean_code(code: str) -> str:
 
 @app.route("/")
 def home():
-    return render_template("index.html")
+    return render_template("index.html", languages=LANGUAGES)
 
 
 # =============================
@@ -96,21 +81,21 @@ def speech_to_text():
 
     try:
 
-        audio_file = request.files["audio"]
+        audio_file = request.files.get("audio")
 
-        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
-            tmp.write(audio_file.read())
-            tmp_path = tmp.name
+        if audio_file is None:
+            return jsonify({"error": "No audio was uploaded"}), 400
 
-        try:
-            with open(tmp_path, "rb") as f:
-                response = client.speech_to_text.transcribe(
-                    file=f,
-                    model="saaras:v3",
-                    mode="transcribe"
-                )
-        finally:
-            os.remove(tmp_path)
+        response = client.speech_to_text.transcribe(
+            # Browsers record WebM, MP4 or Ogg, so pass on the type they report.
+            file=(audio_file.filename, audio_file.read(), audio_file.mimetype),
+            model="saaras:v4",
+            # Keeps English words in Latin script inside an Indic sentence:
+            # "मुझे Python में एक function चाहिए".
+            mode="codemix",
+            language_code="unknown",
+            keyterms=SPEECH_KEYTERMS
+        )
 
         return jsonify({
             "text": response.transcript
@@ -122,7 +107,7 @@ def speech_to_text():
             return jsonify({"error": CREDITS_EXHAUSTED}), 402
 
         return jsonify({
-            "error": str(e)
+            "error": error_message(e)
         }), 500
 
 
@@ -142,7 +127,10 @@ def generate_code():
 
         prompt = data["prompt"]
 
-        language = detect_language(prompt)
+        language = data.get("language") or detect_language(prompt)
+
+        if language not in LANGUAGES:
+            return jsonify({"error": f"Unsupported language: {language}"}), 400
 
         system_prompt = f"""
 You are a strict code generation engine.
@@ -174,7 +162,9 @@ Output code only.
                 }
             ],
             temperature=0.1,
-            max_tokens=2000,
+            # sarvam-105b thinks before it answers, and the thinking counts toward
+            # max_tokens. At 2000 a CRUD app used the whole budget on thinking.
+            max_tokens=8000,
             top_p=0.9
         )
 
@@ -185,11 +175,17 @@ Output code only.
 
         code = response.choices[0].message.content
 
+        if not code:
+            return jsonify({
+                "error": "The model returned no code. Try again with a smaller request."
+            }), 502
+
         code = clean_code(code)
 
         return jsonify({
             "code": code,
-            "language": language
+            "language": language,
+            "file_name": file_name(language, code)
         })
 
     except Exception as e:

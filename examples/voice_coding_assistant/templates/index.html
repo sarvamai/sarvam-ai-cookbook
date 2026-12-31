@@ -72,6 +72,11 @@
             position: relative;
         }
 
+        .mic-button:disabled {
+            cursor: wait;
+            opacity: 0.6;
+        }
+
         .mic-button.recording {
             background: linear-gradient(135deg, #da3633 0%, #f85149 100%);
             box-shadow: 0 0 30px rgba(218, 54, 51, 0.4);
@@ -237,16 +242,24 @@
             <div id="recording-indicator"
                 class="recording-indicator opacity-0 absolute -bottom-8 flex items-center gap-2 transition-all duration-300">
                 <span class="w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>
-                <span class="text-[10px] font-bold text-red-500 uppercase tracking-widest">Live Transcribing</span>
+                <span id="recording-status"
+                    class="text-[10px] font-bold text-red-500 uppercase tracking-widest">Recording</span>
             </div>
         </div>
 
         <div class="space-y-6">
             <div class="relative group">
                 <textarea id="prompt"
-                    class="input-field w-full p-5 rounded-2xl text-slate-200 placeholder-slate-600 resize-none font-medium"
-                    rows="3" placeholder="Describe your logic... (e.g., 'Build a Python scraper for news')"></textarea>
-                <div class="absolute bottom-4 right-4 flex gap-2">
+                    class="input-field w-full p-5 pb-28 sm:pb-16 rounded-2xl text-slate-200 placeholder-slate-600 resize-none font-medium"
+                    rows="4" placeholder="Describe your logic... (e.g., 'Build a Python scraper for news')"></textarea>
+                <div class="absolute bottom-4 inset-x-4 flex flex-wrap justify-end gap-2">
+                    <select id="language" aria-label="Programming language"
+                        class="btn mr-auto px-3 py-2 rounded-xl text-xs">
+                        <option value="">Auto-detect language</option>
+                        {% for language in languages %}
+                        <option>{{ language }}</option>
+                        {% endfor %}
+                    </select>
                     <button onclick="clearPrompt()" class="btn px-4 py-2 rounded-xl text-xs flex items-center gap-2">
                         <i class="fas fa-trash-alt text-slate-500"></i> Clear
                     </button>
@@ -261,17 +274,24 @@
             </div>
 
             <div class="vscode-container transition-all duration-500">
-                <div class="vscode-header">
+                <div class="vscode-header flex justify-between items-center">
                     <div class="flex gap-2 items-center">
                         <div class="dot red"></div>
                         <div class="dot yellow"></div>
                         <div class="dot green"></div>
-                        <span class="filename ml-2 opacity-50 font-mono italic">script_output.py</span>
+                        <span id="file-name" class="filename ml-2 opacity-50 font-mono italic">output</span>
                     </div>
-                    <button onclick="copyCode()"
-                        class="copy-btn px-2 py-1 hover:bg-white/5 rounded-md transition-colors">
-                        <i class="fas fa-copy mr-2"></i><span class="text-[10px] uppercase font-bold">Copy</span>
-                    </button>
+                    <div class="flex gap-2">
+                        <button onclick="copyCode()"
+                            class="copy-btn px-2 py-1 hover:bg-white/5 rounded-md transition-colors">
+                            <i class="fas fa-copy mr-2"></i><span class="text-[10px] uppercase font-bold">Copy</span>
+                        </button>
+                        <button onclick="downloadCode()"
+                            class="copy-btn px-2 py-1 hover:bg-white/5 rounded-md transition-colors">
+                            <i class="fas fa-download mr-2"></i><span
+                                class="text-[10px] uppercase font-bold">Download</span>
+                        </button>
+                    </div>
                 </div>
                 <pre id="output"
                     class="vscode-code scrollbar-hide overflow-auto italic opacity-40">Generated code will appear here...</pre>
@@ -288,53 +308,77 @@
     <div id="toast" class="toast"></div>
 
     <script>
-        let generatedCode = "", isRecording = false, recognition = null;
-        if ("webkitSpeechRecognition" in window || "SpeechRecognition" in window) {
-            const e = window.SpeechRecognition || window.webkitSpeechRecognition;
-            recognition = new e;
-            recognition.continuous = true;
-            recognition.interimResults = false;
-            recognition.lang = "en-US";
-            recognition.onresult = function (e) {
-                let t = "";
-                for (let o = e.resultIndex; o < e.results.length; o++) e.results[o].isFinal && (t += e.results[o][0].transcript + " ");
-                if ("" !== t.trim()) document.getElementById("prompt").value += t;
-            };
-            recognition.onerror = function (e) {
-                if ("no-speech" !== e.error) showToast("Mic error: " + e.error);
-                stopRecording();
-            };
-            recognition.onend = function () { if (isRecording) recognition.start(); };
-        }
+        // Saaras accepts up to 30 seconds of audio per request.
+        const MAX_RECORDING_MS = 29000;
+        let generatedCode = "", recorder = null;
 
-        function toggleRecording() { isRecording ? stopRecording() : startRecording(); }
+        function toggleRecording() { recorder ? recorder.stop() : startRecording(); }
 
-        function startRecording() {
-            if (isRecording) return;
-            isRecording = true;
+        async function startRecording() {
             const btn = document.getElementById("mic-button");
+            btn.disabled = true; // until the browser's permission prompt is answered
+            let stream;
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            } catch (err) {
+                return void showToast("Mic error: " + err.message);
+            } finally {
+                btn.disabled = false;
+            }
+
+            const chunks = [];
+            recorder = new MediaRecorder(stream);
+            recorder.ondataavailable = e => chunks.push(e.data);
+            const limit = setTimeout(() => {
+                recorder.stop();
+                showToast("30 second limit reached. Press the mic to add more");
+            }, MAX_RECORDING_MS);
+            // Also runs when the microphone is unplugged mid-recording.
+            recorder.onstop = () => {
+                const recording = new Blob(chunks, { type: recorder.mimeType });
+                clearTimeout(limit);
+                stream.getTracks().forEach(track => track.stop());
+                recorder = null;
+                btn.classList.remove("recording");
+                document.getElementById("mic-icon").className = "fas fa-microphone";
+                document.getElementById("wave").classList.replace("wave-active", "wave-inactive");
+                transcribe(recording);
+            };
+            recorder.start();
+
             btn.classList.add("recording");
             document.getElementById("mic-icon").className = "fas fa-stop";
+            document.getElementById("recording-status").textContent = "Recording";
             document.getElementById("recording-indicator").style.opacity = "1";
             document.getElementById("wave").classList.replace("wave-inactive", "wave-active");
-            if (recognition) recognition.start();
-            showToast("Recording started");
         }
 
-        function stopRecording() {
-            if (!isRecording) return;
-            isRecording = false;
+        async function transcribe(recording) {
             const btn = document.getElementById("mic-button");
-            btn.classList.remove("recording");
-            document.getElementById("mic-icon").className = "fas fa-microphone";
-            document.getElementById("recording-indicator").style.opacity = "0";
-            document.getElementById("wave").classList.replace("wave-active", "wave-inactive");
-            if (recognition) recognition.stop();
-            showToast("Recording stopped");
+            btn.disabled = true;
+            document.getElementById("recording-status").textContent = "Transcribing";
+
+            try {
+                const body = new FormData();
+                body.append("audio", recording);
+                const o = await fetch("/speech-to-text", { method: "POST", body });
+                const n = await o.json().catch(() => ({}));
+                if (!o.ok) throw new Error(n.error || `Server responded with ${o.status}`);
+                if (!n.text) return void showToast("No speech detected");
+                const prompt = document.getElementById("prompt");
+                prompt.value = `${prompt.value} ${n.text}`.trim();
+            } catch (err) {
+                showToast("Transcription failed: " + err.message);
+            } finally {
+                btn.disabled = false;
+                document.getElementById("recording-indicator").style.opacity = "0";
+            }
         }
 
         function clearPrompt() {
             document.getElementById("prompt").value = "";
+            document.getElementById("file-name").textContent = "output";
+            generatedCode = "";
             const output = document.getElementById("output");
             output.textContent = "Generated code will appear here...";
             output.classList.add("italic", "opacity-40");
@@ -347,6 +391,15 @@
                 navigator.clipboard.writeText(e);
                 showToast("Code copied to clipboard");
             }
+        }
+
+        function downloadCode() {
+            if (!generatedCode) return void showToast("Generate some code first");
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(new Blob([generatedCode + "\n"]));
+            link.download = document.getElementById("file-name").textContent;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(link.href), 1000);
         }
 
         function showToast(e) {
@@ -366,6 +419,8 @@
             t.querySelector(".loading-spinner").classList.remove("hidden");
             t.querySelector(".button-text").classList.add("hidden");
 
+            generatedCode = "";
+            document.getElementById("file-name").textContent = "output";
             output.classList.remove("italic", "opacity-40");
             output.textContent = "/* Initializing Sarvam AI model...\n   Analyzing request context...\n   Generating secure code blocks... */";
 
@@ -374,12 +429,13 @@
                 const o = await fetch("/generate-code", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ prompt: e })
+                    body: JSON.stringify({ prompt: e, language: document.getElementById("language").value })
                 });
                 const n = await o.json().catch(() => ({}));
                 // Show the server's reason (e.g. out of credits) instead of a generic error.
                 if (!o.ok) throw new Error(n.error || n.code || `Server responded with ${o.status}`);
                 generatedCode = n.code || "";
+                document.getElementById("file-name").textContent = n.file_name;
                 output.textContent = generatedCode;
                 showToast("Generation Complete");
             } catch (err) {

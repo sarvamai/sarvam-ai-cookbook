@@ -33,7 +33,8 @@ class CodingAssistant:
             response = requests.post(
                 SARVAM_API_URL,
                 headers=self.headers,
-                json=payload
+                json=payload,
+                timeout=(10, 120),
             )
 
             # HTTP 402 means the account is out of credits; retrying won't help.

@@ -85,6 +85,7 @@ Most notebooks and scripts are written in Python 3.9+, but the underlying API ca
 | [Subtitles Generator](examples/stt-translate/) | Detects speech segments with voice activity detection and produces an SRT subtitle file |
 | [Travel Planner](examples/Travel_Planner/) | Builds personalized, multilingual travel itineraries |
 | [Book Summary Narrator](examples/tts/) | Narrates book summaries with the Text to Speech API |
+| [Voice Coding Assistant](examples/voice_coding_assistant/) | Flask app that turns coding requests, spoken or typed in English or an Indian language, into code you can download |
 
 ## Integrations
 
