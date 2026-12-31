@@ -6,6 +6,18 @@ from typing import List, Dict
 import pandas as pd
 from collections import Counter
 
+CREDITS_EXHAUSTED = (
+    "Your Sarvam API credits are exhausted. "
+    "Add credits at https://indus.sarvam.ai and try again."
+)
+
+
+def raise_if_out_of_credits(response: requests.Response) -> None:
+    """HTTP 402 means the account is out of credits; retrying won't help."""
+    if response.status_code == 402:
+        raise SystemExit(CREDITS_EXHAUSTED)
+
+
 class FeedbackAnalyzer:
     def __init__(self, api_key: str):
         self.api_key = api_key
@@ -22,8 +34,10 @@ class FeedbackAnalyzer:
         response = requests.post(
             url,
             headers=headers,
-            json={"input": text}
+            json={"input": text},
+            timeout=30,
         )
+        raise_if_out_of_credits(response)
         response.raise_for_status()
         return response.json()
 
@@ -49,9 +63,11 @@ class FeedbackAnalyzer:
         response = requests.post(
             url,
             headers=headers,
-            json=payload
+            json=payload,
+            timeout=30,
         )
-        
+        raise_if_out_of_credits(response)
+
         if response.status_code != 200:
             print(f"Translation error response: {response.text}")
             response.raise_for_status()
@@ -90,7 +106,8 @@ class FeedbackAnalyzer:
             ],
         }
 
-        response = requests.post(url, headers=headers, json=payload)
+        response = requests.post(url, headers=headers, json=payload, timeout=(10, 120))
+        raise_if_out_of_credits(response)
         if response.status_code != 200:
             print(f"Error response: {response.text}")
             response.raise_for_status()

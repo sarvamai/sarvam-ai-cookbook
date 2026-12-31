@@ -6,6 +6,19 @@ load_dotenv()
 
 SARVAM_API_KEY = os.getenv('SARVAM_API_KEY')
 BASE_URL = "https://api.sarvam.ai/v1"
+CREDITS_EXHAUSTED = (
+    "Your Sarvam API credits are exhausted. "
+    "Add credits at https://indus.sarvam.ai and try again."
+)
+
+
+class InsufficientCreditsError(Exception):
+    """The Sarvam account has no credits left (HTTP 402). Retrying won't help."""
+
+
+def _raise_if_out_of_credits(response):
+    if response.status_code == 402:
+        raise InsufficientCreditsError(CREDITS_EXHAUSTED)
 
 # Language code mapping
 LANGUAGE_CODES = {
@@ -30,8 +43,10 @@ def detect_language(text):
     response = requests.post(
         "https://api.sarvam.ai/text-lid",
         headers=headers,
-        json={"input": text}
+        json={"input": text},
+        timeout=30,
     )
+    _raise_if_out_of_credits(response)
     return response.json()
 
 def _chunk_text(text, max_length=900):
@@ -87,8 +102,10 @@ def translate_text(text, target_language, mode="formal"):
                 "mode": mode,
                 "output_script": "fully-native",
                 "numerals_format": "international"
-            }
+            },
+            timeout=30,
         )
+        _raise_if_out_of_credits(response)
         data = response.json()
         # On any chunk failure, fall back to the original text for that chunk.
         translated_parts.append(data.get("translated_text", chunk))
@@ -108,8 +125,10 @@ def transliterate_text(text, source_language_code, target_language_code):
             "input": text,
             "source_language_code": source_language_code,
             "target_language_code": target_language_code
-        }
+        },
+        timeout=30,
     )
+    _raise_if_out_of_credits(response)
     return response.json()
 
 def generate_itinerary(destination, duration, interests, budget, language="en"):
@@ -143,7 +162,9 @@ def generate_itinerary(destination, duration, interests, budget, language="en"):
             "model": "sarvam-105b",
             "temperature": 0.7,
             "max_tokens": 4000
-        }
+        },
+        timeout=(10, 120),
     )
-    
+    _raise_if_out_of_credits(response)
+
     return response.json() 

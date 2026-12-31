@@ -1,0 +1,23 @@
+# Dependabot is PAUSED.
+#
+# `open-pull-requests-limit: 0` stops version-update PRs, and ignoring every
+# dependency ("*") also stops security-update PRs, which follow these ignore
+# rules. To resume Dependabot, delete this file (or remove the `ignore` blocks
+# and the limit).
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directories: ["**/*"]
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 0
+    ignore:
+      - dependency-name: "*"
+
+  - package-ecosystem: "pip"
+    directories: ["**/*"]
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 0
+    ignore:
+      - dependency-name: "*"

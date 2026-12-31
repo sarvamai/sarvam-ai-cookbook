@@ -402,10 +402,14 @@ def scan_file_for_client_side_keys(file_path: Path) -> list[Issue]:
         return []
 
     rel = str(file_path)
-    if '"use client"' not in text and "'use client'" not in text:
-        return []
-
-    if re.search(r"process\.env\.SARVAM_API_KEY|NEXT_PUBLIC_.*SARVAM", text):
+    # Next.js inlines a NEXT_PUBLIC_* variable into the browser bundle whatever
+    # file reads it, so that reference is flagged with or without "use client".
+    client_reference = re.search(r"NEXT_PUBLIC_.*SARVAM", text)
+    # process.env.SARVAM_API_KEY is the server key. Reading it is right in a
+    # server file, so it is flagged only in a client component.
+    if not client_reference and ('"use client"' in text or "'use client'" in text):
+        client_reference = re.search(r"process\.env\.SARVAM_API_KEY", text)
+    if client_reference:
         return [
             Issue(
                 "error",

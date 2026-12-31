@@ -146,7 +146,9 @@
                 });
 
                 if (!response.ok) {
-                    throw new Error(`Server responded with ${response.status}`);
+                    // FastAPI puts the reason in `detail`; show it when there is one.
+                    const body = await response.json().catch(() => ({}));
+                    throw new Error(body.detail || `Server responded with ${response.status}`);
                 }
 
                 const data = await response.json();

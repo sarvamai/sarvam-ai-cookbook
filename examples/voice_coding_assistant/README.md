@@ -1,24 +1,29 @@
 # 🎙️ Sarvam AI Voice Coding Assistant
 
-An AI-powered Voice Coding Assistant built using Flask, Sarvam AI, and Speech Recognition that converts voice or text prompts into clean production-ready code.
+An AI-powered Voice Coding Assistant built using Flask and Sarvam AI that converts voice or text prompts into clean production-ready code.
 
-Users can speak or type their coding request, and the assistant generates executable code instantly.
+Users can speak or type their coding request in English or an Indian language, and the assistant generates executable code instantly.
 
 ---
 
 ## 🚀 Features
 
-- 🎤 Voice to text using Speech Recognition
+- 🎤 Voice to text using Saaras v4, in English and 22 Indian languages, detected automatically
 - 🤖 AI-powered code generation using Sarvam AI
-- 💻 Supports multiple languages:
+- 💻 Supports multiple languages, detected from the prompt or picked from a list:
   - Java
   - Python
-  - JavaScript
   - C++
   - C#
+  - JavaScript
+  - TypeScript
+  - Rust
+  - PHP
+  - Go
 - 🧠 Clean architecture code generation
 - 🎨 Modern UI inspired by VS Code
 - 📋 Copy generated code easily
+- 💾 Download generated code as a file named for its language, such as `main.py`
 - ⚡ Fast and responsive
 
 ---
@@ -90,16 +95,24 @@ python app.py
 
 http://127.0.0.1:5000
 
+Browsers allow microphone access only on `localhost`, `127.0.0.1` or HTTPS pages.
+
 
 ---
 
 ## 🧠 How it works
 
 1. User speaks or types coding request
-2. Speech Recognition converts voice to text
+2. The browser records the voice and Saaras v4 converts it to text
 3. Flask backend sends prompt to Sarvam AI
 4. Sarvam AI generates production-ready code
-5. Code is displayed in UI
+5. Code is displayed in UI, ready to copy or download
+
+Voice requests use the `codemix` mode, which keeps English words in Latin script
+("मुझे Python में एक function चाहिए"), and pass programming terms as `keyterms` so that
+names like "FastAPI" are recognised. The speech to text REST API accepts up to 30 seconds
+of audio per request, so recording stops by itself just before that. Press the mic again
+to add more to the prompt.
 
 ---
 
@@ -115,10 +128,8 @@ Backend:
 - Flask
 
 AI:
-- Sarvam AI API
-
-Speech:
-- Web Speech API
+- Sarvam 105B (code generation)
+- Saaras v4 (speech to text)
 
 ---
 
@@ -130,6 +141,8 @@ create spring boot rest api for user management
 create fastapi crud application with postgres
 
 create linked list in java
+
+मुझे Python में एक function चाहिए जो CSV file पढ़े
 
 
 ---
@@ -146,7 +159,7 @@ Use environment variables in production.
 
 
 flask
-sarvamai
+sarvamai>=0.1.50
 python-dotenv
 
 
@@ -154,8 +167,6 @@ python-dotenv
 
 ## 🌟 Future Improvements
 
-- Multi-language selector
-- Download generated files
 - Project generation
 - Code execution
 - VS Code extension

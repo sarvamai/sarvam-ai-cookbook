@@ -137,7 +137,7 @@ Use current models and endpoints from [docs.sarvam.ai](https://docs.sarvam.ai):
 |-----|-----|------------|
 | Chat / LLM | `sarvam-105b` | `sarvam-m`, `sarvam-30b` (legacy) |
 | Speech-to-text | `saaras:v3` | `saarika:v2.5` (deprecated) |
-| Text-to-speech | `bulbul:v3` | `bulbul:v2` |
+| Text-to-speech | `bulbul:v4-flash` | `bulbul:v3` (previous), `bulbul:v2` (deprecated) |
 | Language codes | BCP-47 with `-IN` suffix | e.g. `hi-IN`, `od-IN`, `or-IN` |
 | SDK | `sarvamai>=0.1.24` | Unpinned dependencies |
 

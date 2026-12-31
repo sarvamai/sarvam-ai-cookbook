@@ -10,6 +10,21 @@ if hasattr(sys.stdin, "reconfigure"):
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
+CREDITS_EXHAUSTED = (
+    "Your Sarvam API credits are exhausted. "
+    "Add credits at https://indus.sarvam.ai and try again."
+)
+
+
+def raise_if_out_of_credits(response: requests.Response) -> None:
+    """HTTP 402 means the account is out of credits; retrying won't help.
+
+    SystemExit is not an Exception, so the broad `except` blocks below
+    don't swallow it and the user sees why the chat stopped.
+    """
+    if response.status_code == 402:
+        raise SystemExit(CREDITS_EXHAUSTED)
+
 
 class MultilingualChatbot:
     def __init__(self, api_key: str):
@@ -85,7 +100,9 @@ class MultilingualChatbot:
                     "target_language_code": target_language_code,
                     "model": "mayura:v1",
                 },
+                timeout=30,
             )
+            raise_if_out_of_credits(response)
             response.raise_for_status()
             return response.json()["translated_text"]
         except Exception as e:
@@ -116,7 +133,9 @@ class MultilingualChatbot:
                 self.base_url,
                 headers=self.headers,
                 json={"model": "sarvam-105b", "max_tokens": 2000, "messages": messages, "temperature": 0.7},
+                timeout=(10, 120),
             )
+            raise_if_out_of_credits(response)
             response.raise_for_status()
 
             # Extract assistant's response

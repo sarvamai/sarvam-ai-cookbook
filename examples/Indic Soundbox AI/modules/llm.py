@@ -1,13 +1,16 @@
 import requests
 import os
+from pathlib import Path
 from dotenv import load_dotenv
+
+from modules.credits import raise_if_out_of_credits
 
 load_dotenv()
 
 SARVAM_API_KEY = os.getenv("SARVAM_API_KEY")
 SARVAM_BEARER = f"Bearer {SARVAM_API_KEY}"
 
-MERCHANT_CONTEXT_FILE = "merchant_context.md"
+MERCHANT_CONTEXT_FILE = Path(__file__).resolve().parent.parent / "merchant_context.md"
 
 def load_merchant_context():
     """Loads merchant context from the markdown file."""
@@ -121,7 +124,8 @@ WhatsApp और Facebook पर अपनी दुकान की जानक
         'stream': False
     }
 
-    response = requests.post('https://api.sarvam.ai/v1/chat/completions', json=payload, headers=headers)
+    response = requests.post('https://api.sarvam.ai/v1/chat/completions', json=payload, headers=headers, timeout=(10, 120))
+    raise_if_out_of_credits(response)
 
     if not response.ok:
         raise Exception(f"Chat API request failed with status {response.status_code}: {response.text}")

@@ -1,0 +1,241 @@
+config,caller,take,line,text,response_ms,cutoffs,tool,eos_ms,eos_to_final_ms,commit_ms,commit_to_sound_ms,end_of_turn_delay,transcription_delay,llm_node_ttft,tts_node_ttfb,e2e_latency,first_partial_ms
+blog,syn/A_cooperative__shreya_hi_conversational,1,1,"हाँ जी, बोल रहा हूँ।",2084,0,0,1225,474,1754,330,518,514,208,166,899,902
+blog,syn/A_cooperative__shreya_hi_conversational,1,2,"हाँ, बताइए।",1803,0,0,1202,124,1677,126,501,151,130,123,629,944
+blog,syn/A_cooperative__shreya_hi_conversational,1,3,"अच्छा, कितना amount है?",1739,0,0,1128,128,1581,158,488,166,130,153,648,936
+blog,syn/A_cooperative__shreya_hi_conversational,1,4,"ठीक है, मैं पाँच तारीख तक pay कर दूँगा।",1847,0,1,1226,171,1724,123,501,177,134,114,625,863
+blog,syn/A_cooperative__shreya_hi_conversational,1,5,"नहीं, अभी कोई problem नहीं है।",1883,0,0,1326,265,1770,113,507,330,186,99,622,459
+blog,syn/A_cooperative__shreya_hi_conversational,1,6,UPI से हो जाएगा ना?,1900,0,0,1221,87,1722,178,517,106,210,172,698,920
+blog,syn/A_cooperative__shreya_hi_conversational,1,7,"हाँ, link भेज दीजिए।",1885,0,0,1239,156,1716,169,507,188,152,165,678,594
+blog,syn/A_cooperative__shreya_hi_conversational,1,8,"एक minute, मैं note कर लेता हूँ।",1844,0,0,1234,260,1719,125,508,286,156,123,637,1421
+blog,syn/A_cooperative__shreya_hi_conversational,1,9,"ठीक है, धन्यवाद।",1884,0,1,1217,140,1678,206,490,171,145,204,697,897
+blog,syn/A_cooperative__shreya_hi_conversational,1,10,"नहीं, बस इतना ही।",1772,0,0,1232,91,1660,112,473,138,146,108,586,883
+tuned,syn/A_cooperative__shreya_hi_conversational,1,1,"हाँ जी, बोल रहा हूँ।",1062,0,0,496,209,745,317,234,232,202,147,589,630
+tuned,syn/A_cooperative__shreya_hi_conversational,1,2,"हाँ, बताइए।",945,0,0,525,135,696,249,193,158,124,116,443,914
+tuned,syn/A_cooperative__shreya_hi_conversational,1,3,"अच्छा, कितना amount है?",925,0,0,533,147,731,194,211,163,128,102,407,893
+tuned,syn/A_cooperative__shreya_hi_conversational,1,4,"ठीक है, मैं पाँच तारीख तक pay कर दूँगा।",1070,0,1,567,235,812,258,254,252,146,96,521,1064
+tuned,syn/A_cooperative__shreya_hi_conversational,1,5,"नहीं, अभी कोई problem नहीं है।",2485,0,0,530,233,776,1709,267,265,1616,95,1986,799
+tuned,syn/A_cooperative__shreya_hi_conversational,1,6,UPI से हो जाएगा ना?,987,0,0,533,208,751,236,224,222,127,97,468,915
+tuned,syn/A_cooperative__shreya_hi_conversational,1,7,"हाँ, link भेज दीजिए।",1107,0,0,472,258,739,368,268,267,147,103,643,662
+tuned,syn/A_cooperative__shreya_hi_conversational,1,8,"एक minute, मैं note कर लेता हूँ।",1040,0,0,506,251,770,270,264,262,117,109,545,598
+tuned,syn/A_cooperative__shreya_hi_conversational,1,9,"ठीक है, धन्यवाद।",1047,0,0,492,285,792,255,327,324,142,116,593,982
+tuned,syn/A_cooperative__shreya_hi_conversational,1,10,"नहीं, बस इतना ही।",938,0,0,505,134,654,284,199,186,166,108,485,1672
+defaults_balanced,syn/A_cooperative__shreya_hi_conversational,1,1,"हाँ जी, बोल रहा हूँ।",1729,0,0,1157,244,1612,117,511,303,176,114,631,1952
+defaults_balanced,syn/A_cooperative__shreya_hi_conversational,1,2,"हाँ, बताइए।",1830,0,0,1243,244,1728,102,510,271,117,100,613,1264
+defaults_balanced,syn/A_cooperative__shreya_hi_conversational,1,3,"अच्छा, कितना amount है?",1882,0,0,1286,121,1744,138,489,154,124,136,629,
+defaults_balanced,syn/A_cooperative__shreya_hi_conversational,1,4,"ठीक है, मैं पाँच तारीख तक pay कर दूँगा।",1855,0,1,1239,158,1722,133,487,163,158,133,621,999
+defaults_balanced,syn/A_cooperative__shreya_hi_conversational,1,5,"नहीं, अभी कोई problem नहीं है।",1894,0,0,1277,220,1726,168,510,283,133,166,680,1092
+defaults_balanced,syn/A_cooperative__shreya_hi_conversational,1,6,UPI से हो जाएगा ना?,1790,0,0,1222,281,1679,111,474,300,134,109,586,1913
+defaults_balanced,syn/A_cooperative__shreya_hi_conversational,1,7,"हाँ, link भेज दीजिए।",1818,0,0,1204,235,1700,118,519,261,169,115,639,
+defaults_balanced,syn/A_cooperative__shreya_hi_conversational,1,8,"एक minute, मैं note कर लेता हूँ।",1767,0,0,1201,173,1663,104,502,214,267,103,607,1971
+defaults_balanced,syn/A_cooperative__shreya_hi_conversational,1,9,"ठीक है, धन्यवाद।",1844,0,0,1242,78,1733,111,513,101,126,107,625,1932
+defaults_balanced,syn/A_cooperative__shreya_hi_conversational,1,10,"नहीं, बस इतना ही।",1771,0,0,1178,79,1635,136,486,110,125,133,623,1007
+tuned,syn/A_cooperative__rahul_hi_conversational,1,1,"हाँ जी, बोल रहा हूँ।",1147,0,0,511,266,813,334,315,313,157,99,683,939
+tuned,syn/A_cooperative__rahul_hi_conversational,1,2,"हाँ, बताइए।",990,0,0,479,238,729,261,290,287,134,112,559,938
+tuned,syn/A_cooperative__rahul_hi_conversational,1,3,"अच्छा, कितना amount है?",1739,0,0,486,422,915,824,464,462,691,109,1293,1968
+tuned,syn/A_cooperative__rahul_hi_conversational,1,4,"ठीक है, मैं पाँच तारीख तक pay कर दूँगा।",996,0,1,504,216,736,260,241,238,143,94,514,885
+tuned,syn/A_cooperative__rahul_hi_conversational,1,5,"नहीं, अभी कोई problem नहीं है।",983,0,0,560,149,746,237,212,177,147,110,451,971
+tuned,syn/A_cooperative__rahul_hi_conversational,1,6,UPI से हो जाएगा ना?,1021,0,0,472,245,731,290,272,269,148,140,573,637
+tuned,syn/A_cooperative__rahul_hi_conversational,1,7,"हाँ, link भेज दीजिए।",916,0,0,503,145,662,254,183,171,158,103,439,923
+tuned,syn/A_cooperative__rahul_hi_conversational,1,8,"एक minute, मैं note कर लेता हूँ।",1024,0,0,515,67,684,340,194,95,159,195,536,936
+tuned,syn/A_cooperative__rahul_hi_conversational,1,9,"ठीक है, धन्यवाद।",964,0,0,546,139,699,265,188,175,124,108,452,945
+tuned,syn/A_cooperative__rahul_hi_conversational,1,10,"नहीं, बस इतना ही।",1018,0,0,478,263,755,263,320,317,151,110,595,745
+blog,syn/A_cooperative__rahul_hi_conversational,1,1,"हाँ जी, बोल रहा हूँ।",1785,0,0,1201,79,1667,118,496,111,161,115,616,887
+blog,syn/A_cooperative__rahul_hi_conversational,1,2,"हाँ, बताइए।",1803,0,0,1220,202,1697,106,478,208,121,103,587,963
+blog,syn/A_cooperative__rahul_hi_conversational,1,3,"अच्छा, कितना amount है?",1802,0,0,1198,65,1692,110,510,83,120,107,621,844
+blog,syn/A_cooperative__rahul_hi_conversational,1,4,"ठीक है, मैं पाँच तारीख तक pay कर दूँगा।",1809,0,0,1227,154,1707,102,506,183,145,97,611,651
+blog,syn/A_cooperative__rahul_hi_conversational,1,5,"नहीं, अभी कोई problem नहीं है।",1914,0,0,1266,154,1746,168,508,185,145,166,677,596
+blog,syn/A_cooperative__rahul_hi_conversational,1,6,UPI से हो जाएगा ना?,1848,0,0,1227,104,1728,120,512,119,124,116,635,956
+blog,syn/A_cooperative__rahul_hi_conversational,1,7,"हाँ, link भेज दीजिए।",1745,0,0,1169,252,1626,119,492,290,118,115,612,916
+blog,syn/A_cooperative__rahul_hi_conversational,1,8,"एक minute, मैं note कर लेता हूँ।",1833,0,0,1207,142,1701,132,497,146,134,128,630,603
+blog,syn/A_cooperative__rahul_hi_conversational,1,9,"ठीक है, धन्यवाद।",1833,0,0,1223,134,1728,105,520,150,144,103,626,1445
+blog,syn/A_cooperative__rahul_hi_conversational,1,10,"नहीं, बस इतना ही।",1809,0,0,1225,246,1708,101,499,262,165,98,601,577
+blog,syn/B_delay__shreya_hi_conversational,1,1,हाँ जी।,1854,0,0,1231,107,1748,106,524,117,167,104,633,934
+blog,syn/B_delay__shreya_hi_conversational,1,2,"इस बार थोड़ा लेट हो जाएगा, दस नवंबर तक का टाइम चाहिए।",1924,0,0,1258,83,1754,170,508,133,190,131,716,1848
+blog,syn/B_delay__shreya_hi_conversational,1,3,"Salary अभी आई नहीं है, मतलब, सात-आठ दिन लगेंगे।",2199,0,0,1613,21,2083,116,490,47,234,106,610,1001
+blog,syn/B_delay__shreya_hi_conversational,1,4,"देखिए, मैं पूरा ₹4,257 एक साथ नहीं दे पाऊँगा।",1761,0,0,1163,231,1592,169,474,279,180,108,645,888
+blog,syn/B_delay__shreya_hi_conversational,1,5,"आधा अभी दे दूँ, और बाकी पंद्रह तारीख को?",1834,0,1,1147,130,1605,229,493,170,188,222,725,977
+blog,syn/B_delay__shreya_hi_conversational,1,6,ठीक है।,1813,0,0,1188,109,1693,120,511,116,155,117,632,958
+blog,syn/B_delay__shreya_hi_conversational,1,7,"Late fee कितनी लगेगी, उम्म, अगर बीस तारीख हो गई तो?",1772,0,0,1196,138,1675,97,502,164,138,94,602,953
+blog,syn/B_delay__shreya_hi_conversational,1,8,"अच्छा, समझ गया।",1845,0,0,1233,113,1720,125,501,130,142,118,629,878
+blog,syn/B_delay__shreya_hi_conversational,1,9,"हाँ, बारह नवंबर final है।",1758,0,0,1198,117,1652,106,495,161,135,99,604,1369
+blog,syn/B_delay__shreya_hi_conversational,1,10,"ठीक है, रखता हूँ।",1811,0,0,1206,98,1690,121,515,136,191,117,642,876
+tuned,syn/B_delay__shreya_hi_conversational,1,1,हाँ जी।,1116,0,0,583,212,891,225,238,235,202,98,556,880
+tuned,syn/B_delay__shreya_hi_conversational,1,2,"इस बार थोड़ा लेट हो जाएगा, दस नवंबर तक का टाइम चाहिए।",1403,0,0,485,639,1139,264,663,658,156,110,936,898
+tuned,syn/B_delay__shreya_hi_conversational,1,3,"Salary अभी आई नहीं है, मतलब, सात-आठ दिन लगेंगे।",1101,0,0,519,252,787,314,297,293,170,140,623,1953
+tuned,syn/B_delay__shreya_hi_conversational,1,4,"देखिए, मैं पूरा ₹4,257 एक साथ नहीं दे पाऊँगा।",1381,0,0,764,321,1105,276,368,362,149,123,656,964
+tuned,syn/B_delay__shreya_hi_conversational,1,5,"आधा अभी दे दूँ, और बाकी पंद्रह तारीख को?",1715,0,1,514,610,1142,573,619,616,450,123,1207,1533
+tuned,syn/B_delay__shreya_hi_conversational,1,6,ठीक है।,996,0,0,512,169,708,288,216,191,174,130,505,907
+tuned,syn/B_delay__shreya_hi_conversational,1,7,"Late fee कितनी लगेगी, उम्म, अगर बीस तारीख हो गई तो?",1053,0,0,490,266,777,276,321,317,133,134,614,995
+tuned,syn/B_delay__shreya_hi_conversational,1,8,"अच्छा, समझ गया।",1133,0,0,546,274,840,293,308,305,159,141,618,906
+tuned,syn/B_delay__shreya_hi_conversational,1,9,"हाँ, बारह नवंबर final है।",1108,0,0,521,279,821,287,321,317,164,110,625,962
+tuned,syn/B_delay__shreya_hi_conversational,1,10,"ठीक है, रखता हूँ।",1077,0,0,475,251,753,324,291,288,142,173,639,951
+blog,syn/B_delay__rahul_hi_conversational,1,1,हाँ जी।,1780,0,0,1167,201,1626,154,491,235,306,96,647,1648
+blog,syn/B_delay__rahul_hi_conversational,1,2,"इस बार थोड़ा लेट हो जाएगा, दस नवंबर तक का टाइम चाहिए।",1774,0,0,1183,189,1669,105,516,222,137,101,624,904
+blog,syn/B_delay__rahul_hi_conversational,1,3,"Salary अभी आई नहीं है, मतलब, सात-आठ दिन लगेंगे।",1822,0,0,1241,253,1708,114,483,273,127,110,600,1012
+blog,syn/B_delay__rahul_hi_conversational,1,4,"देखिए, मैं पूरा ₹4,257 एक साथ नहीं दे पाऊँगा।",1816,0,0,1244,169,1699,117,500,216,178,112,619,869
+blog,syn/B_delay__rahul_hi_conversational,1,5,"आधा अभी दे दूँ, और बाकी पंद्रह तारीख को?",1809,0,0,1196,171,1689,120,495,177,134,114,617,958
+blog,syn/B_delay__rahul_hi_conversational,1,6,ठीक है।,2005,0,1,1221,219,1718,287,505,232,156,114,796,954
+blog,syn/B_delay__rahul_hi_conversational,1,7,"Late fee कितनी लगेगी, उम्म, अगर बीस तारीख हो गई तो?",1834,0,0,1235,164,1729,105,502,176,157,97,610,898
+blog,syn/B_delay__rahul_hi_conversational,1,8,"अच्छा, समझ गया।",1914,0,0,1295,238,1767,147,520,290,178,143,670,936
+blog,syn/B_delay__rahul_hi_conversational,1,9,"हाँ, बारह नवंबर final है।",1819,0,0,1211,144,1703,116,501,156,143,113,620,999
+blog,syn/B_delay__rahul_hi_conversational,1,10,"ठीक है, रखता हूँ।",1764,0,0,1176,183,1653,111,500,210,170,108,614,942
+tuned,syn/B_delay__rahul_hi_conversational,1,1,हाँ जी।,2539,0,0,488,276,838,1701,327,323,1639,110,2096,929
+tuned,syn/B_delay__rahul_hi_conversational,1,2,"इस बार थोड़ा लेट हो जाएगा, दस नवंबर तक का टाइम चाहिए।",1075,0,0,520,278,816,259,312,309,165,102,585,1924
+tuned,syn/B_delay__rahul_hi_conversational,1,3,"Salary अभी आई नहीं है, मतलब, सात-आठ दिन लगेंगे।",1016,0,0,484,202,700,316,207,205,160,147,534,985
+tuned,syn/B_delay__rahul_hi_conversational,1,4,"देखिए, मैं पूरा ₹4,257 एक साथ नहीं दे पाऊँगा।",1369,0,0,502,251,771,598,280,277,267,240,892,874
+tuned,syn/B_delay__rahul_hi_conversational,1,5,"आधा अभी दे दूँ, और बाकी पंद्रह तारीख को?",1420,1,1,464,92,665,755,201,94,143,133,958,938
+tuned,syn/B_delay__rahul_hi_conversational,1,6,ठीक है।,1096,0,0,561,233,813,283,269,265,158,132,567,642
+tuned,syn/B_delay__rahul_hi_conversational,1,7,"Late fee कितनी लगेगी, उम्म, अगर बीस तारीख हो गई तो?",1009,1,0,475,251,751,258,285,282,143,102,565,931
+tuned,syn/B_delay__rahul_hi_conversational,1,8,"अच्छा, समझ गया।",1062,0,0,467,191,681,381,227,224,226,157,628,874
+tuned,syn/B_delay__rahul_hi_conversational,1,9,"हाँ, बारह नवंबर final है।",1062,1,0,446,297,773,289,339,335,200,94,653,914
+tuned,syn/B_delay__rahul_hi_conversational,1,10,"ठीक है, रखता हूँ।",1110,0,0,504,204,742,368,255,249,183,132,650,935
+defaults_balanced,syn/B_delay__rahul_hi_conversational,1,1,हाँ जी।,1815,0,0,1213,297,1687,128,493,319,161,125,623,1662
+defaults_balanced,syn/B_delay__rahul_hi_conversational,1,2,"इस बार थोड़ा लेट हो जाएगा, दस नवंबर तक का टाइम चाहिए।",1848,0,0,1225,216,1717,131,495,222,142,129,629,1099
+defaults_balanced,syn/B_delay__rahul_hi_conversational,1,3,"Salary अभी आई नहीं है, मतलब, सात-आठ दिन लगेंगे।",1835,0,0,1231,240,1728,107,513,261,121,103,624,1109
+defaults_balanced,syn/B_delay__rahul_hi_conversational,1,4,"देखिए, मैं पूरा ₹4,257 एक साथ नहीं दे पाऊँगा।",1802,0,0,1211,222,1639,163,480,278,239,95,646,1980
+defaults_balanced,syn/B_delay__rahul_hi_conversational,1,5,"आधा अभी दे दूँ, और बाकी पंद्रह तारीख को?",1743,0,0,1179,251,1626,117,501,310,133,104,622,1851
+defaults_balanced,syn/B_delay__rahul_hi_conversational,1,6,ठीक है।,1979,0,1,1225,151,1696,283,496,179,139,100,781,1706
+defaults_balanced,syn/B_delay__rahul_hi_conversational,1,7,"Late fee कितनी लगेगी, उम्म, अगर बीस तारीख हो गई तो?",1804,0,0,1188,249,1681,123,495,254,166,119,621,973
+defaults_balanced,syn/B_delay__rahul_hi_conversational,1,8,"अच्छा, समझ गया।",1825,0,0,1213,198,1693,132,497,219,142,129,632,1928
+defaults_balanced,syn/B_delay__rahul_hi_conversational,1,9,"हाँ, बारह नवंबर final है।",1755,0,0,1209,261,1636,119,497,333,148,116,617,1901
+defaults_balanced,syn/B_delay__rahul_hi_conversational,1,10,"ठीक है, रखता हूँ।",1875,0,0,1224,252,1705,170,504,277,201,167,676,1014
+tuned,syn/C_english__shreya_hi_conversational,1,1,"Hello, yes speaking.",1030,0,0,521,204,788,242,231,228,206,92,533,880
+tuned,syn/C_english__shreya_hi_conversational,1,2,"Actually मैं अभी meeting में हूँ, can you call back later?",981,0,0,522,205,741,240,269,266,142,96,519,917
+tuned,syn/C_english__shreya_hi_conversational,1,3,"OK fine, बताइए quickly.",1114,0,0,550,265,829,285,271,270,154,135,569,1026
+tuned,syn/C_english__shreya_hi_conversational,1,4,"मेरा auto-debit set था, वो fail क्यों हुआ?",1072,0,0,543,248,805,267,267,264,153,105,545,936
+tuned,syn/C_english__shreya_hi_conversational,1,5,Bank account change किया था last month.,963,0,0,528,136,708,255,212,172,150,117,469,1002
+tuned,syn/C_english__shreya_hi_conversational,1,6,Can you send me the payment link on WhatsApp?,1113,0,0,539,261,850,263,317,299,144,96,611,930
+tuned,syn/C_english__shreya_hi_conversational,1,7,और receipt email पर आ जाएगी ना?,1059,0,0,518,249,793,266,266,263,143,129,555,942
+tuned,syn/C_english__shreya_hi_conversational,1,8,Email है rahul dot k at example dot com.,1110,0,0,606,193,820,290,220,215,192,102,525,944
+tuned,syn/C_english__shreya_hi_conversational,1,9,"Perfect, thank you so much.",1026,0,0,530,173,722,304,215,211,163,121,534,904
+tuned,syn/C_english__shreya_hi_conversational,1,10,Bye.,1065,0,0,611,74,776,289,188,99,142,178,479,994
+defaults_balanced,syn/C_english__shreya_hi_conversational,1,1,"Hello, yes speaking.",1793,0,0,1195,186,1688,105,514,212,212,101,625,1881
+defaults_balanced,syn/C_english__shreya_hi_conversational,1,2,"Actually मैं अभी meeting में हूँ, can you call back later?",1811,0,0,1205,231,1680,131,496,253,160,126,628,3683
+defaults_balanced,syn/C_english__shreya_hi_conversational,1,3,"OK fine, बताइए quickly.",1959,0,0,1359,155,1835,124,486,167,146,119,613,1872
+defaults_balanced,syn/C_english__shreya_hi_conversational,1,4,"मेरा auto-debit set था, वो fail क्यों हुआ?",1818,0,0,1237,193,1700,118,480,212,261,112,599,1898
+defaults_balanced,syn/C_english__shreya_hi_conversational,1,5,Bank account change किया था last month.,1876,0,0,1226,187,1727,149,518,210,164,144,672,1894
+defaults_balanced,syn/C_english__shreya_hi_conversational,1,6,Can you send me the payment link on WhatsApp?,1782,0,0,1218,248,1641,141,486,313,138,138,629,1861
+defaults_balanced,syn/C_english__shreya_hi_conversational,1,7,और receipt email पर आ जाएगी ना?,1844,0,0,1245,303,1722,122,493,323,146,115,618,1905
+defaults_balanced,syn/C_english__shreya_hi_conversational,1,8,Email है rahul dot k at example dot com.,1802,0,0,1182,239,1688,114,506,246,127,112,627,1817
+defaults_balanced,syn/C_english__shreya_hi_conversational,1,9,"Perfect, thank you so much.",1788,0,0,1208,273,1667,121,499,318,138,110,625,979
+defaults_balanced,syn/C_english__shreya_hi_conversational,1,10,Bye.,1782,0,0,1205,157,1670,112,491,184,193,108,604,1743
+blog,syn/C_english__shreya_hi_conversational,1,1,"Hello, yes speaking.",1804,0,0,1211,125,1684,120,511,167,204,114,635,969
+blog,syn/C_english__shreya_hi_conversational,1,2,"Actually मैं अभी meeting में हूँ, can you call back later?",1830,0,0,1227,128,1694,136,485,153,217,132,627,891
+blog,syn/C_english__shreya_hi_conversational,1,3,"OK fine, बताइए quickly.",1822,0,0,1233,244,1711,111,516,289,158,102,634,873
+blog,syn/C_english__shreya_hi_conversational,1,4,"मेरा auto-debit set था, वो fail क्यों हुआ?",1817,0,0,1215,240,1705,112,504,256,148,109,618,1154
+blog,syn/C_english__shreya_hi_conversational,1,5,Bank account change किया था last month.,1777,0,0,1183,90,1662,115,504,119,154,109,622,882
+blog,syn/C_english__shreya_hi_conversational,1,6,Can you send me the payment link on WhatsApp?,1838,0,0,1219,147,1707,131,492,152,150,127,624,1916
+blog,syn/C_english__shreya_hi_conversational,1,7,और receipt email पर आ जाएगी ना?,1840,0,0,1229,34,1708,132,500,58,155,126,634,588
+blog,syn/C_english__shreya_hi_conversational,1,8,Email है rahul dot k at example dot com.,1829,0,0,1211,233,1708,121,509,250,172,117,633,925
+blog,syn/C_english__shreya_hi_conversational,1,9,"Perfect, thank you so much.",1842,0,0,1180,256,1632,210,506,312,254,129,718,887
+blog,syn/C_english__shreya_hi_conversational,1,10,Bye.,1833,0,0,1227,108,1701,132,492,128,137,128,625,940
+defaults_balanced,syn/C_english__rahul_hi_conversational,1,1,"Hello, yes speaking.",1820,0,0,1209,125,1703,117,492,127,227,115,614,
+defaults_balanced,syn/C_english__rahul_hi_conversational,1,2,"Actually मैं अभी meeting में हूँ, can you call back later?",1836,0,0,1249,276,1692,144,486,322,135,139,633,975
+defaults_balanced,syn/C_english__rahul_hi_conversational,1,3,"OK fine, बताइए quickly.",1797,0,0,1223,240,1699,98,483,255,148,94,589,1929
+defaults_balanced,syn/C_english__rahul_hi_conversational,1,4,"मेरा auto-debit set था, वो fail क्यों हुआ?",1850,0,0,1241,253,1714,136,493,274,135,132,630,1959
+defaults_balanced,syn/C_english__rahul_hi_conversational,1,5,Bank account change किया था last month.,1785,0,0,1216,258,1674,111,486,288,145,104,599,3221
+defaults_balanced,syn/C_english__rahul_hi_conversational,1,6,Can you send me the payment link on WhatsApp?,1826,0,0,1253,103,1723,103,498,133,138,100,602,1837
+defaults_balanced,syn/C_english__rahul_hi_conversational,1,7,और receipt email पर आ जाएगी ना?,1896,0,0,1228,254,1736,160,508,258,152,156,670,1841
+defaults_balanced,syn/C_english__rahul_hi_conversational,1,8,Email है rahul dot k at example dot com.,1892,0,0,1329,194,1765,127,500,260,146,123,629,3871
+defaults_balanced,syn/C_english__rahul_hi_conversational,1,9,"Perfect, thank you so much.",1816,0,0,1222,257,1689,127,477,269,183,119,605,1192
+defaults_balanced,syn/C_english__rahul_hi_conversational,1,10,Bye.,1820,0,0,1224,126,1685,135,490,156,151,130,627,
+tuned,syn/C_english__rahul_hi_conversational,1,1,"Hello, yes speaking.",1095,0,0,527,246,842,253,305,302,200,112,622,997
+tuned,syn/C_english__rahul_hi_conversational,1,2,"Actually मैं अभी meeting में हूँ, can you call back later?",963,0,0,477,178,671,292,220,217,169,108,524,880
+tuned,syn/C_english__rahul_hi_conversational,1,3,"OK fine, बताइए quickly.",1026,0,0,520,251,783,243,289,287,126,109,542,861
+tuned,syn/C_english__rahul_hi_conversational,1,4,"मेरा auto-debit set था, वो fail क्यों हुआ?",1056,1,0,476,121,617,439,189,172,130,131,629,609
+tuned,syn/C_english__rahul_hi_conversational,1,5,Bank account change किया था last month.,974,0,0,534,183,741,233,206,186,136,94,442,917
+tuned,syn/C_english__rahul_hi_conversational,1,6,Can you send me the payment link on WhatsApp?,1033,0,0,499,254,771,262,287,283,136,102,564,1914
+tuned,syn/C_english__rahul_hi_conversational,1,7,और receipt email पर आ जाएगी ना?,1025,0,0,486,253,763,262,290,288,157,101,574,903
+tuned,syn/C_english__rahul_hi_conversational,1,8,Email है rahul dot k at example dot com.,930,0,0,520,146,685,245,211,207,143,106,471,847
+tuned,syn/C_english__rahul_hi_conversational,1,9,"Perfect, thank you so much.",1101,0,0,549,266,824,277,309,307,135,103,594,853
+tuned,syn/C_english__rahul_hi_conversational,1,10,Bye.,923,0,0,515,132,697,226,206,158,128,97,433,865
+blog,syn/D_dispute__shreya_hi_conversational,1,1,"जी, कौन बोल रहा है?",1764,0,0,1191,123,1652,112,500,164,271,109,614,535
+blog,syn/D_dispute__shreya_hi_conversational,1,2,"अच्छा, Sahaj Finance से।",1742,0,0,1178,255,1616,126,481,303,126,120,612,604
+blog,syn/D_dispute__shreya_hi_conversational,1,3,मेरा EMI तो पिछले हफ्ते ही भर दिया था।,1756,0,0,1208,292,1649,107,481,333,126,105,588,930
+blog,syn/D_dispute__shreya_hi_conversational,1,4,"हाँ, तीन तारीख को, Paytm से, transaction ID भी है मेरे पास।",1669,0,0,1086,189,1542,127,480,215,187,122,607,1028
+blog,syn/D_dispute__shreya_hi_conversational,1,5,"रुकिए, मैं देख के बताता हूँ।",1813,0,0,1224,278,1697,116,486,294,116,114,604,537
+blog,syn/D_dispute__shreya_hi_conversational,1,6,"हाँ, ये रहा, T 4 5 8 2 9 1।",1609,0,0,1071,198,1506,103,496,261,131,99,601,1004
+blog,syn/D_dispute__shreya_hi_conversational,1,7,"नहीं जी, पैसे कट गए हैं account से।",1667,0,0,1116,273,1562,105,486,314,137,102,592,903
+blog,syn/D_dispute__shreya_hi_conversational,1,8,"तो आप check करके बताइए, ठीक है?",1789,0,0,1209,166,1678,111,508,208,135,108,622,929
+blog,syn/D_dispute__shreya_hi_conversational,1,9,"हाँ हाँ, ठीक है।",1765,0,1,1219,243,1663,102,484,285,128,93,588,935
+blog,syn/D_dispute__shreya_hi_conversational,1,10,नमस्ते।,1763,0,0,1221,169,1666,97,483,211,194,95,582,1855
+tuned,syn/D_dispute__shreya_hi_conversational,1,1,"जी, कौन बोल रहा है?",1055,0,0,466,254,814,241,289,285,216,102,620,900
+tuned,syn/D_dispute__shreya_hi_conversational,1,2,"अच्छा, Sahaj Finance से।",1023,0,0,465,254,730,293,287,284,153,109,588,968
+tuned,syn/D_dispute__shreya_hi_conversational,1,3,मेरा EMI तो पिछले हफ्ते ही भर दिया था।,993,0,0,497,253,765,228,281,278,118,106,521,860
+tuned,syn/D_dispute__shreya_hi_conversational,1,4,"हाँ, तीन तारीख को, Paytm से, transaction ID भी है मेरे पास।",1312,2,0,499,254,775,537,305,300,174,118,856,600
+tuned,syn/D_dispute__shreya_hi_conversational,1,5,"रुकिए, मैं देख के बताता हूँ।",1306,0,0,569,265,845,461,313,311,137,307,783,919
+tuned,syn/D_dispute__shreya_hi_conversational,1,6,"हाँ, ये रहा, T 4 5 8 2 9 1।",750,0,0,342,159,508,242,200,198,133,99,447,954
+tuned,syn/D_dispute__shreya_hi_conversational,1,7,"नहीं जी, पैसे कट गए हैं account से।",912,0,0,438,206,650,262,235,234,119,101,502,839
+tuned,syn/D_dispute__shreya_hi_conversational,1,8,"तो आप check करके बताइए, ठीक है?",980,0,0,494,251,751,229,284,283,119,101,518,858
+tuned,syn/D_dispute__shreya_hi_conversational,1,9,"हाँ हाँ, ठीक है।",118,1,0,431,196,638,-520,238,236,140,104,476,1020
+tuned,syn/D_dispute__shreya_hi_conversational,1,10,नमस्ते।,954,0,0,533,138,712,242,206,166,139,95,449,924
+defaults_balanced,syn/D_dispute__shreya_hi_conversational,1,1,"जी, कौन बोल रहा है?",1739,0,0,1181,258,1639,100,502,302,137,97,602,1846
+defaults_balanced,syn/D_dispute__shreya_hi_conversational,1,2,"अच्छा, Sahaj Finance से।",1804,0,0,1236,123,1703,101,515,172,147,100,617,953
+defaults_balanced,syn/D_dispute__shreya_hi_conversational,1,3,मेरा EMI तो पिछले हफ्ते ही भर दिया था।,1785,0,0,1218,251,1680,105,495,285,111,102,601,1860
+defaults_balanced,syn/D_dispute__shreya_hi_conversational,1,4,"हाँ, तीन तारीख को, Paytm से, transaction ID भी है मेरे पास।",1682,0,0,1092,238,1575,107,495,252,116,103,604,4018
+defaults_balanced,syn/D_dispute__shreya_hi_conversational,1,5,"रुकिए, मैं देख के बताता हूँ।",1763,0,0,1193,252,1661,102,486,270,127,101,588,1827
+defaults_balanced,syn/D_dispute__shreya_hi_conversational,1,6,"हाँ, ये रहा, T 4 5 8 2 9 1।",1679,0,0,1119,135,1570,109,504,189,146,106,614,1030
+defaults_balanced,syn/D_dispute__shreya_hi_conversational,1,7,"नहीं जी, पैसे कट गए हैं account से।",1678,0,0,1132,276,1575,103,482,317,141,101,586,1964
+defaults_balanced,syn/D_dispute__shreya_hi_conversational,1,8,"तो आप check करके बताइए, ठीक है?",1756,0,0,1190,263,1655,101,490,291,148,100,592,1407
+defaults_balanced,syn/D_dispute__shreya_hi_conversational,1,9,"हाँ हाँ, ठीक है।",1732,0,0,1182,205,1630,102,474,234,138,102,579,1036
+defaults_balanced,syn/D_dispute__shreya_hi_conversational,1,10,नमस्ते।,1740,0,0,1178,260,1633,107,485,291,177,103,593,1867
+tuned,syn/D_dispute__rahul_hi_conversational,1,1,"जी, कौन बोल रहा है?",775,0,0,427,82,646,129,215,82,150,101,347,939
+tuned,syn/D_dispute__rahul_hi_conversational,1,2,"अच्छा, Sahaj Finance से।",1160,0,0,518,1,666,494,194,48,122,137,,915
+tuned,syn/D_dispute__rahul_hi_conversational,1,3,मेरा EMI तो पिछले हफ्ते ही भर दिया था।,992,0,0,448,253,709,283,275,274,131,98,564,1046
+tuned,syn/D_dispute__rahul_hi_conversational,1,4,"हाँ, तीन तारीख को, Paytm से, transaction ID भी है मेरे पास।",961,0,0,496,156,702,259,201,154,166,92,462,892
+tuned,syn/D_dispute__rahul_hi_conversational,1,5,"रुकिए, मैं देख के बताता हूँ।",922,0,0,489,176,671,251,202,201,128,102,458,855
+tuned,syn/D_dispute__rahul_hi_conversational,1,6,"हाँ, ये रहा, T 4 5 8 2 9 1।",1115,0,0,511,272,795,320,293,290,207,107,622,696
+tuned,syn/D_dispute__rahul_hi_conversational,1,7,"नहीं जी, पैसे कट गए हैं account से।",1122,0,0,540,188,736,386,261,259,264,93,653,1236
+tuned,syn/D_dispute__rahul_hi_conversational,1,8,"तो आप check करके बताइए, ठीक है?",841,0,0,475,125,644,197,195,152,137,94,393,902
+tuned,syn/D_dispute__rahul_hi_conversational,1,9,"हाँ हाँ, ठीक है।",996,0,0,472,264,743,253,309,308,116,95,568,924
+tuned,syn/D_dispute__rahul_hi_conversational,1,10,नमस्ते।,920,0,0,521,124,709,211,195,132,132,104,407,807
+defaults_balanced,syn/D_dispute__rahul_hi_conversational,1,1,"जी, कौन बोल रहा है?",1757,0,0,1218,250,1656,101,487,301,144,98,590,1858
+defaults_balanced,syn/D_dispute__rahul_hi_conversational,1,2,"अच्छा, Sahaj Finance से।",1743,0,0,1166,251,1637,106,505,288,124,104,613,1186
+defaults_balanced,syn/D_dispute__rahul_hi_conversational,1,3,मेरा EMI तो पिछले हफ्ते ही भर दिया था।,1771,0,0,1204,251,1666,105,488,278,125,95,594,924
+defaults_balanced,syn/D_dispute__rahul_hi_conversational,1,4,"हाँ, तीन तारीख को, Paytm से, transaction ID भी है मेरे पास।",1771,0,0,1180,96,1656,115,506,128,127,113,623,1932
+defaults_balanced,syn/D_dispute__rahul_hi_conversational,1,5,"रुकिए, मैं देख के बताता हूँ।",1720,0,0,1169,266,1617,103,493,313,131,102,597,1108
+defaults_balanced,syn/D_dispute__rahul_hi_conversational,1,6,"हाँ, ये रहा, T 4 5 8 2 9 1।",1781,0,0,1187,252,1670,111,517,288,118,108,629,1956
+defaults_balanced,syn/D_dispute__rahul_hi_conversational,1,7,"नहीं जी, पैसे कट गए हैं account से।",1729,0,0,1157,199,1605,124,486,238,148,121,611,2986
+defaults_balanced,syn/D_dispute__rahul_hi_conversational,1,8,"तो आप check करके बताइए, ठीक है?",1686,0,0,1126,189,1581,105,492,229,178,104,599,1814
+defaults_balanced,syn/D_dispute__rahul_hi_conversational,1,9,"हाँ हाँ, ठीक है।",1744,0,1,1157,139,1638,106,501,159,127,101,607,1898
+defaults_balanced,syn/D_dispute__rahul_hi_conversational,1,10,नमस्ते।,1818,0,0,1221,125,1708,110,515,154,120,109,626,1848
+blog,syn/D_dispute__rahul_hi_conversational,1,1,"जी, कौन बोल रहा है?",1765,0,0,1193,262,1647,118,487,297,149,115,607,895
+blog,syn/D_dispute__rahul_hi_conversational,1,2,"अच्छा, Sahaj Finance से।",1765,0,0,1188,251,1648,117,495,289,169,116,614,882
+blog,syn/D_dispute__rahul_hi_conversational,1,3,मेरा EMI तो पिछले हफ्ते ही भर दिया था।,1695,0,0,1170,253,1603,92,474,295,113,91,567,1080
+blog,syn/D_dispute__rahul_hi_conversational,1,4,"हाँ, तीन तारीख को, Paytm से, transaction ID भी है मेरे पास।",1751,0,0,1193,253,1652,99,492,287,137,95,592,632
+blog,syn/D_dispute__rahul_hi_conversational,1,5,"रुकिए, मैं देख के बताता हूँ।",1811,0,0,1219,85,1709,102,494,90,126,100,597,918
+blog,syn/D_dispute__rahul_hi_conversational,1,6,"हाँ, ये रहा, T 4 5 8 2 9 1।",1775,0,0,1215,279,1669,106,495,321,145,103,602,925
+blog,syn/D_dispute__rahul_hi_conversational,1,7,"नहीं जी, पैसे कट गए हैं account से।",1774,0,0,1188,202,1668,106,507,231,115,101,615,924
+blog,syn/D_dispute__rahul_hi_conversational,1,8,"तो आप check करके बताइए, ठीक है?",1802,0,0,1265,145,1697,105,478,192,129,102,584,888
+blog,syn/D_dispute__rahul_hi_conversational,1,9,"हाँ हाँ, ठीक है।",1783,0,0,1176,252,1653,130,491,271,147,126,625,935
+blog,syn/D_dispute__rahul_hi_conversational,1,10,नमस्ते।,1822,0,0,1223,138,1690,132,506,178,132,128,639,878
+defaults_balanced,syn/A_cooperative__rahul_hi_conversational,1,1,"हाँ जी, बोल रहा हूँ।",1793,0,0,1204,253,1674,119,489,274,170,118,610,1081
+defaults_balanced,syn/A_cooperative__rahul_hi_conversational,1,2,"हाँ, बताइए।",1734,0,0,1182,209,1629,105,499,263,169,103,605,1919
+defaults_balanced,syn/A_cooperative__rahul_hi_conversational,1,3,"अच्छा, कितना amount है?",1733,0,0,1162,253,1614,119,489,291,177,116,608,1900
+defaults_balanced,syn/A_cooperative__rahul_hi_conversational,1,4,"ठीक है, मैं पाँच तारीख तक pay कर दूँगा।",1909,0,1,1201,164,1651,258,489,204,138,100,747,1095
+defaults_balanced,syn/A_cooperative__rahul_hi_conversational,1,5,"नहीं, अभी कोई problem नहीं है।",1819,0,0,1247,252,1711,108,489,279,153,107,598,1882
+defaults_balanced,syn/A_cooperative__rahul_hi_conversational,1,6,UPI से हो जाएगा ना?,1783,0,0,1204,244,1682,101,505,272,127,99,606,916
+defaults_balanced,syn/A_cooperative__rahul_hi_conversational,1,7,"हाँ, link भेज दीजिए।",1749,0,0,1169,251,1623,126,485,283,122,122,613,1963
+defaults_balanced,syn/A_cooperative__rahul_hi_conversational,1,8,"एक minute, मैं note कर लेता हूँ।",1786,0,0,1218,124,1651,135,484,176,179,133,620,2000
+defaults_balanced,syn/A_cooperative__rahul_hi_conversational,1,9,"ठीक है, धन्यवाद।",1727,0,0,1168,298,1600,127,488,355,123,106,616,1154
+defaults_balanced,syn/A_cooperative__rahul_hi_conversational,1,10,"नहीं, बस इतना ही।",1748,0,0,1193,249,1639,109,486,289,127,107,596,1859
+defaults_balanced,syn/B_delay__shreya_hi_conversational,1,1,हाँ जी।,1766,0,0,1217,213,1667,99,489,253,145,96,589,1707
+defaults_balanced,syn/B_delay__shreya_hi_conversational,1,2,"इस बार थोड़ा लेट हो जाएगा, दस नवंबर तक का टाइम चाहिए।",1741,0,0,1164,259,1602,139,478,299,162,125,617,3869
+defaults_balanced,syn/B_delay__shreya_hi_conversational,1,3,"Salary अभी आई नहीं है, मतलब, सात-आठ दिन लगेंगे।",1782,0,0,1217,252,1667,115,491,294,170,112,607,1958
+defaults_balanced,syn/B_delay__shreya_hi_conversational,1,4,"देखिए, मैं पूरा ₹4,257 एक साथ नहीं दे पाऊँगा।",1778,0,0,1201,282,1653,125,481,311,126,120,606,1869
+defaults_balanced,syn/B_delay__shreya_hi_conversational,1,5,"आधा अभी दे दूँ, और बाकी पंद्रह तारीख को?",1766,0,0,1202,259,1665,101,509,306,124,99,611,1132
+defaults_balanced,syn/B_delay__shreya_hi_conversational,1,6,ठीक है।,1917,0,1,1205,253,1647,270,488,301,129,95,760,
+defaults_balanced,syn/B_delay__shreya_hi_conversational,1,7,"Late fee कितनी लगेगी, उम्म, अगर बीस तारीख हो गई तो?",1766,0,0,1200,276,1645,121,488,320,119,117,610,1058
+defaults_balanced,syn/B_delay__shreya_hi_conversational,1,8,"अच्छा, समझ गया।",1738,0,0,1199,254,1636,102,483,301,139,99,586,1956
+defaults_balanced,syn/B_delay__shreya_hi_conversational,1,9,"हाँ, बारह नवंबर final है।",1774,0,0,1204,252,1662,112,491,286,139,108,604,2079
+defaults_balanced,syn/B_delay__shreya_hi_conversational,1,10,"ठीक है, रखता हूँ।",1731,0,0,1170,261,1612,119,485,306,158,98,606,1962
+blog,syn/C_english__rahul_hi_conversational,1,1,"Hello, yes speaking.",1823,0,0,1236,251,1718,105,502,274,159,103,609,947
+blog,syn/C_english__rahul_hi_conversational,1,2,"Actually मैं अभी meeting में हूँ, can you call back later?",1768,0,0,1176,182,1655,113,504,209,94,109,618,940
+blog,syn/C_english__rahul_hi_conversational,1,3,"OK fine, बताइए quickly.",1780,0,0,1220,253,1679,101,503,297,122,99,605,894
+blog,syn/C_english__rahul_hi_conversational,1,4,"मेरा auto-debit set था, वो fail क्यों हुआ?",1852,0,0,1194,247,1685,167,507,264,248,150,675,916
+blog,syn/C_english__rahul_hi_conversational,1,5,Bank account change किया था last month.,1751,0,0,1222,257,1645,106,481,315,131,104,588,1086
+blog,syn/C_english__rahul_hi_conversational,1,6,Can you send me the payment link on WhatsApp?,1730,0,0,1215,212,1631,99,488,287,141,97,589,970
+blog,syn/C_english__rahul_hi_conversational,1,7,और receipt email पर आ जाएगी ना?,1817,0,0,1214,272,1675,142,477,293,181,138,624,1002
+blog,syn/C_english__rahul_hi_conversational,1,8,Email है rahul dot k at example dot com.,1771,0,0,1201,231,1638,133,486,281,186,131,620,2005
+blog,syn/C_english__rahul_hi_conversational,1,9,"Perfect, thank you so much.",1741,0,0,1201,247,1640,101,489,300,144,98,593,1973
+blog,syn/C_english__rahul_hi_conversational,1,10,Bye.,1840,0,0,1256,166,1721,119,488,192,118,116,609,925

@@ -10,6 +10,7 @@ import websockets
 from flask import Flask, render_template, request
 from flask_socketio import SocketIO, emit
 from sarvamai import AsyncSarvamAI
+from sarvamai.core.api_error import ApiError
 
 import config
 
@@ -27,6 +28,12 @@ SARVAM_API_KEY = config.SARVAM_API_KEY
 # directly with `websockets` against the documented wire protocol instead of
 # `client.speech_to_text_streaming.connect(...)`.
 REALTIME_WS_URL = "wss://api.sarvam.ai/speech-to-text-realtime/ws"
+
+# Shown when the account is out of credits (HTTP 402); retrying won't help.
+CREDITS_EXHAUSTED = (
+    "Your Sarvam API credits are exhausted. "
+    "Add credits at https://indus.sarvam.ai and try again."
+)
 
 # The realtime endpoint's own language_code enum spells Odia "or-IN", while
 # every other Sarvam API this app talks to (Translate, TTS) spells it
@@ -177,6 +184,8 @@ class CaptionSession:
     # this tighter interval (see _partial_translate_inflight guard).
     PARTIAL_TRANSLATE_INTERVAL_SECONDS = 1.5
 
+    MAX_QUEUE_SIZE = 100
+
     def __init__(self, sid, language_code, mode, target_language=None):
         self.sid = sid
         self.language_code = language_code
@@ -184,7 +193,7 @@ class CaptionSession:
         self.target_language = target_language
         self.client = None
         self.loop = asyncio.new_event_loop()
-        self.queue = asyncio.Queue()
+        self.queue = asyncio.Queue(maxsize=self.MAX_QUEUE_SIZE)
         self.thread = threading.Thread(target=self._run, daemon=True)
         self._stopped = False
         # time.monotonic() is an arbitrary-epoch clock (often seconds since
@@ -199,11 +208,19 @@ class CaptionSession:
     def start(self):
         self.thread.start()
 
+    def _enqueue_bounded(self, item):
+        if self.queue.full():
+            try:
+                self.queue.get_nowait()
+            except asyncio.QueueEmpty:
+                pass
+        self.queue.put_nowait(item)
+
     def send_audio(self, audio_b64):
-        if self._stopped:
+        if self._stopped or self.loop.is_closed():
             return
         try:
-            asyncio.run_coroutine_threadsafe(self.queue.put(audio_b64), self.loop)
+            self.loop.call_soon_threadsafe(self._enqueue_bounded, audio_b64)
         except RuntimeError:
             self._stopped = True  # loop died (e.g. connection never opened)
 
@@ -211,8 +228,10 @@ class CaptionSession:
         if self._stopped:
             return
         self._stopped = True
+        if self.loop.is_closed():
+            return
         try:
-            asyncio.run_coroutine_threadsafe(self.queue.put(None), self.loop)
+            self.loop.call_soon_threadsafe(self._enqueue_bounded, None)
         except RuntimeError:
             pass  # loop already dead, nothing to stop
 
@@ -291,6 +310,8 @@ class CaptionSession:
 
                 if event == "error":
                     message = msg.get("message") or str(msg)
+                    if msg.get("status_code") == 402 or msg.get("code") == "insufficient_quota_error":
+                        message = CREDITS_EXHAUSTED
                     logger.error(f"[{self.sid}] stream error ({msg.get('code')}): {message}")
                     with app.app_context():
                         socketio.emit(
@@ -491,6 +512,10 @@ class CaptionSession:
             return translated
         except Exception as e:
             logger.error(f"[{self.sid}] translation to {target} ({model}) failed: {e}")
+            # Out of credits: tell the user instead of silently dropping captions.
+            if isinstance(e, ApiError) and e.status_code == 402:
+                with app.app_context():
+                    socketio.emit("error", {"message": CREDITS_EXHAUSTED}, to=self.sid)
             return None
 
 

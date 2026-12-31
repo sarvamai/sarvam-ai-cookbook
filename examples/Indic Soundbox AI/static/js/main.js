@@ -262,11 +262,13 @@ async function processAudioPipeline() {
     let langInfo = "hi-IN / Deva"; // Default
     let botText = "";
     let audioIdToPlay = null;
+    let showingError = false; // keep an error message on screen instead of resetting it
 
     try {
         console.log("processAudioPipeline: Starting. audioChunks length:", audioChunks.length);
         if (audioChunks.length === 0) {
             setStatus('No audio recorded. Try again.', true);
+            showingError = true;
             micBtn.disabled = false;
             return;
         }
@@ -308,6 +310,7 @@ async function processAudioPipeline() {
     } catch (err) {
         console.error('Audio Pipeline Error:', err);
         setStatus(`Error: ${err.message}`, true);
+        showingError = true;
     } finally {
         // Re-enable button unless audio is currently playing
         if (!responseAudioPlayer.duration || responseAudioPlayer.paused) {
@@ -316,7 +319,7 @@ async function processAudioPipeline() {
         // If audioIdToPlay is null, it means we didn't even try to play, so ensure button is enabled.
         if (!audioIdToPlay) {
             micBtn.disabled = false;
-            setStatus("Ready. Click mic to start."); // Reset status if an early error
+            if (!showingError) setStatus("Ready. Click mic to start.");
         }
     }
 }
