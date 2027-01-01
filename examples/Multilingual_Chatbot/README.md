@@ -21,8 +21,7 @@ A powerful chatbot that supports both English and regional languages, with conte
 
 1. Visit [Sarvam AI Dashboard](https://dashboard.sarvam.ai/)
 2. Sign up for a new account
-3. Get 1,000 free credits upon signup
-4. Navigate to the API Keys section to generate your key
+3. Navigate to the API Keys section to generate your key
 
 ## Installation
 
@@ -70,7 +69,6 @@ The chatbot returns responses in the following JSON format:
 - The chatbot automatically detects the language of your input
 - Conversation context is preserved for the last 5 turns
 - If the API call fails, the chatbot will fall back to a translated error message
-- Free tier includes 1,000 credits per month
 - Credits are consumed based on the length of conversations
 
 ## Additional Resources
