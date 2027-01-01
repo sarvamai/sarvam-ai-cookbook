@@ -27,8 +27,7 @@ This tool analyzes customer feedback in various Indian languages using the Sarva
 
 1. Visit [Sarvam AI Dashboard](https://dashboard.sarvam.ai/)
 2. Sign up for a new account
-3. Get 1,000 free credits upon signup
-4. Navigate to the API Keys section to generate your key
+3. Navigate to the API Keys section to generate your key
 
 ## Installation
 

@@ -24,7 +24,7 @@ into any of 10 Indian languages.
 ### Getting your API key
 
 1. Visit the [Sarvam AI Dashboard](https://dashboard.sarvam.ai/)
-2. Sign up for a new account (1,000 free credits on signup)
+2. Sign up for a new account
 3. Generate a key from the API Keys section
 
 ### Setup
